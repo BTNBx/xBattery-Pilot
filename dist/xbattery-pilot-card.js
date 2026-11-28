@@ -1,4 +1,4 @@
-const BP_VERSION = "0.4.0";
+const BP_VERSION = "0.3.1";
 
 // Plan entity: English ID (new installs) or Portuguese ID (installs before 0.3.0).
 const BP_PLAN_IDS = ["plan", "plano"];
@@ -137,6 +137,12 @@ class XBatteryPilotCard extends HTMLElement {
 
   _locale() {
     return this._hass?.locale?.language || this._hass?.language || "en";
+  }
+
+  _version() {
+    const u = this._hass?.states["update.xbattery_pilot"]?.attributes?.installed_version;
+    const v = String(u || BP_VERSION).replace(/^v/i, "");
+    return /^\d/.test(v) ? `v${v}` : `v${BP_VERSION}`;
   }
 
   _planId() {
@@ -538,6 +544,7 @@ class XBatteryPilotCard extends HTMLElement {
         ha-card { padding: 16px; overflow: hidden; }
         .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
         .title { font-size: 11px; letter-spacing: .04em; font-weight: 700; opacity: .6; }
+        .ver { font-weight: 500; opacity: .75; margin-left: 6px; padding: 1px 6px; border-radius: 8px; background: rgba(127,127,127,.18); font-size: 10px; }
         .decision { font-size: 24px; font-weight: 700; margin-top: 4px; line-height: 1.15; display: flex; align-items: center; gap: 6px; }
         .decision ha-icon { --mdc-icon-size: 24px; flex-shrink: 0; }
         .reason { font-size: 13px; opacity: .8; margin-top: 4px; line-height: 1.3; }
@@ -628,7 +635,7 @@ class XBatteryPilotCard extends HTMLElement {
       <ha-card>
         <div class="head">
           <div>
-            <div class="title">${this._esc(this._config.title)}</div>
+            <div class="title">${this._esc(this._config.title)}${this._config.show_version === false ? "" : `<span class="ver">${this._esc(this._version())}</span>`}</div>
             <div class="decision" style="color:${decColor}"><ha-icon icon="${decIcon}"></ha-icon>${this._esc(plan.state)}</div>
             ${a.reason ? `<div class="reason">${this._esc(a.reason)}</div>` : ""}
             <div class="sub">${winTxt}</div>
