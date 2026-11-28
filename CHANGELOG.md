@@ -20,6 +20,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 - Reason texts no longer use dashes.
 
+### Fixed
+- Card: card-mod styles (e.g. a custom background) were lost on every update; the card element is now kept and only its content is redrawn. New `background` option.
+
 ## [0.3.0] - 2026-11-27
 
 ### Changed

@@ -538,6 +538,19 @@ class XBatteryPilotCard extends HTMLElement {
     return out.join(" ");
   }
 
+  // The ha-card element is created once and kept, so card-mod styles and the
+  // background stay applied; only its content is re-rendered.
+  _body(style) {
+    let card = this.shadowRoot.querySelector("ha-card");
+    if (!card) {
+      this.shadowRoot.innerHTML = `${style}<ha-card><div id="bp"></div></ha-card>`;
+      card = this.shadowRoot.querySelector("ha-card");
+    }
+    const bg = this._config.background;
+    card.style.background = bg ? bg : "";
+    return card.querySelector("#bp");
+  }
+
   _legend() {
     return `
       <div class="row">
@@ -668,7 +681,7 @@ class XBatteryPilotCard extends HTMLElement {
       </style>`;
 
     if (!plan) {
-      this.shadowRoot.innerHTML = `${style}<ha-card><div class="title">${this._esc(this._config.title)}</div><div class="err">${this._t("notFound")}: ${this._esc(planId)}</div></ha-card>`;
+      this._body(style).innerHTML = `<div class="title">${this._esc(this._config.title)}</div><div class="err">${this._t("notFound")}: ${this._esc(planId)}</div>`;
       return;
     }
 
@@ -721,8 +734,7 @@ class XBatteryPilotCard extends HTMLElement {
     const decColor = hold ? "var(--bp-vazio)" : charging ? "var(--bp-soc)" : "inherit";
     const decIcon = hold ? "mdi:battery-lock" : charging ? "mdi:battery-charging-high" : "mdi:battery-check-outline";
 
-    this.shadowRoot.innerHTML = `${style}
-      <ha-card>
+    this._body(style).innerHTML = `
         <div class="head">
           <div>
             <div class="title">${this._esc(this._config.title)}${this._config.show_version === false ? "" : `<span class="ver">${this._esc(this._version())}</span>`}</div>
@@ -747,7 +759,7 @@ class XBatteryPilotCard extends HTMLElement {
         ${rows.length ? this._chart(rows, a, target, hold) : `<div class="err">${this._t("noPlan")}</div>`}
         <div class="info"></div>
         <div class="foot"><span>${accTxt}</span><span>${updTxt} · ${modeTxt}</span></div>
-      </ha-card>`;
+      `;
 
     this._select(null);
     this._bind();

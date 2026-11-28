@@ -110,6 +110,7 @@ type: custom:xbattery-pilot-card
 |---|---|---|
 | `prefix` | `sensor.xbattery_pilot_` | Entity prefix |
 | `entity` | — | Plan entity, if it was renamed (e.g. `sensor.my_plan`) |
+| `background` | theme | Card background (any CSS value, e.g. `linear-gradient(145deg, #0f1729, #1a1f3a)`). card-mod styles also work |
 | `show_story` | `true` | Plain-language summary of what the plan will do |
 | `show_version` | `true` | Show the installed version next to the title |
 | `history_hours` | `6` | Hours of actual SOC drawn before "now", next to the plan (0 = off) |
