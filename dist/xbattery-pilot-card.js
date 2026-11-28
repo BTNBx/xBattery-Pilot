@@ -31,6 +31,20 @@ const BP_I18N = {
     lLoad: "Load",
     lGrid: "Grid",
     lSocReal: "Actual SOC",
+    range: "{a} to {b}",
+    sNoCharge: "No grid charge tonight.",
+    sArrive: "The battery reaches {t} at {v}%.",
+    sCharge: "At {t} it starts charging from the grid to {v}% ({kwh} kWh) and should finish around {e}.",
+    sChargeNoEnd: "At {t} it starts charging from the grid to {v}% ({kwh} kWh).",
+    sHold: "From {a} to {b} it holds the battery at {v}% and the house runs on off-peak grid.",
+    sMin: "It drops to the {v}% minimum around {t}.",
+    sLow: "The lowest point is {v}% around {t}.",
+    sFull: "With {pv} kWh of solar the battery is full around {t}.",
+    sSolar: "With {pv} kWh of solar the battery climbs to {v}% around {t}.",
+    sGridOff: "In total it takes {g} kWh from the grid ({c} €), all off-peak.",
+    sGridPeak: "In total it takes {g} kWh from the grid ({c} €), {p} kWh of it outside off-peak.",
+    sNoGrid: "No grid is needed.",
+    sCurtail: "About {v} kWh of solar will have nowhere to go.",
     lSocPlan: "Planned SOC",
     reserve: "reserve",
     holdShort: "hold {v}%",
@@ -69,6 +83,20 @@ const BP_I18N = {
     lLoad: "Consumo",
     lGrid: "Rede",
     lSocReal: "SOC real",
+    range: "{a} às {b}",
+    sNoCharge: "Esta noite não carrega da rede.",
+    sArrive: "A bateria chega às {t} com {v}%.",
+    sCharge: "Às {t} começa a carregar da rede até {v}% ({kwh} kWh) e deve acabar por volta das {e}.",
+    sChargeNoEnd: "Às {t} começa a carregar da rede até {v}% ({kwh} kWh).",
+    sHold: "Das {a} às {b} segura a bateria nos {v}% e a casa usa a rede em vazio.",
+    sMin: "Desce até ao mínimo de {v}% por volta das {t}.",
+    sLow: "O ponto mais baixo é {v}% por volta das {t}.",
+    sFull: "Com {pv} kWh de solar, a bateria enche por volta das {t}.",
+    sSolar: "Com {pv} kWh de solar, a bateria sobe até {v}% por volta das {t}.",
+    sGridOff: "No total vai buscar {g} kWh à rede ({c} €), tudo em vazio.",
+    sGridPeak: "No total vai buscar {g} kWh à rede ({c} €), dos quais {p} kWh fora do vazio.",
+    sNoGrid: "Não precisa da rede.",
+    sCurtail: "Sobram cerca de {v} kWh de solar sem onde guardar.",
     lSocPlan: "SOC previsto",
     reserve: "reserva",
     holdShort: "manter {v}%",
@@ -451,6 +479,64 @@ class XBatteryPilotCard extends HTMLElement {
     return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${svg}</svg>`;
   }
 
+  _story(rows, a, target, hold) {
+    if (!rows.length) return "";
+    const T = (iso) => this._time(iso);
+    const ws = a.window_start ? new Date(a.window_start).getTime() : null;
+    const we = a.window_end ? new Date(a.window_end).getTime() : null;
+    const tm = (r) => new Date(r.t).getTime();
+    const out = [];
+    const socWs = this._a("soc_window_start");
+    if (target > 0 && hold) {
+      out.push(this._t("sHold", { a: T(a.window_start), b: T(a.window_end), v: Math.round(target) }));
+    } else if (target > 0) {
+      const done = rows.find((r) => ws !== null && tm(r) >= ws && tm(r) < we && r.soc >= target - 0.5);
+      const kwh = this._n(this._a("grid_charge"), 1);
+      out.push(
+        done
+          ? this._t("sCharge", { t: T(a.window_start), v: Math.round(target), kwh, e: T(new Date(tm(done) + 1800000).toISOString()) })
+          : this._t("sChargeNoEnd", { t: T(a.window_start), v: Math.round(target), kwh })
+      );
+    } else {
+      out.push(this._t("sNoCharge"));
+      if (socWs !== null && socWs !== undefined && a.window_start) out.push(this._t("sArrive", { t: T(a.window_start), v: this._n(socWs, 0) }));
+    }
+    let lo = rows[0];
+    rows.forEach((r) => {
+      if (r.soc < lo.soc - 0.01) lo = r;
+    });
+    const minSoc = Number(a.min_soc);
+    if (lo !== rows[0]) {
+      out.push(
+        this._t(lo.soc <= minSoc + 0.5 ? "sMin" : "sLow", { v: this._n(lo.soc, 0), t: T(lo.t) })
+      );
+    }
+    const pv = Number(this._a("pv_forecast") || 0);
+    const after = rows.filter((r) => we === null || tm(r) >= we);
+    if (pv >= 0.5 && after.length) {
+      let hi = after[0];
+      after.forEach((r) => {
+        if (r.soc > hi.soc + 0.01) hi = r;
+      });
+      out.push(
+        hi.soc >= 99
+          ? this._t("sFull", { pv: this._n(pv, 1), t: T(hi.t) })
+          : this._t("sSolar", { pv: this._n(pv, 1), v: this._n(hi.soc, 0), t: T(hi.t) })
+      );
+    }
+    const g = Number(this._a("grid_forecast") || 0);
+    const pmin = Math.min(...rows.map((r) => r.price));
+    const peak = rows.filter((r) => r.price > pmin + 1e-9).reduce((s, r) => s + r.grid, 0) / 1000;
+    if (g < 0.05) out.push(this._t("sNoGrid"));
+    else
+      out.push(
+        this._t(peak >= 0.05 ? "sGridPeak" : "sGridOff", { g: this._n(g, 1), c: this._n(this._a("cost"), 2), p: this._n(peak, 1) })
+      );
+    const cur = Number(this._a("curtailed") || 0);
+    if (cur > 0.05) out.push(this._t("sCurtail", { v: this._n(cur, 1) }));
+    return out.join(" ");
+  }
+
   _legend() {
     return `
       <div class="row">
@@ -570,6 +656,8 @@ class XBatteryPilotCard extends HTMLElement {
         .info b { color: var(--primary-text-color); }
         .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
         .sq { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+        .story { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.45; background: rgba(127,127,127,.10); border-radius: 14px; padding: 10px 12px; margin: 0 0 12px; }
+        .story ha-icon { --mdc-icon-size: 18px; opacity: .55; flex-shrink: 0; margin-top: 1px; }
         .warn { font-size: 12px; color: var(--bp-cheias); margin-top: 6px; }
         .foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--secondary-text-color); margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(127,127,127,.18); }
         .good { color: var(--bp-pv); }
@@ -589,7 +677,7 @@ class XBatteryPilotCard extends HTMLElement {
     const charging = target > 0;
     const hold = charging && Number(this._a("grid_charge") || 0) < 0.05;
     const savings = Number(this._a("savings") || 0);
-    const winTxt = a.window_start && a.window_end ? `${this._t("window")} ${this._time(a.window_start)}–${this._time(a.window_end)}` : "";
+    const winTxt = a.window_start && a.window_end ? `${this._t("window")} ${this._t("range", { a: this._time(a.window_start), b: this._time(a.window_end) })}` : "";
     const curtailed = Number(this._a("curtailed") || 0);
     const socNow = a.soc_entity ? this._st(a.soc_entity) : null;
     const gridCharge = Number(this._a("grid_charge") || 0);
@@ -637,7 +725,7 @@ class XBatteryPilotCard extends HTMLElement {
           <div>
             <div class="title">${this._esc(this._config.title)}${this._config.show_version === false ? "" : `<span class="ver">${this._esc(this._version())}</span>`}</div>
             <div class="decision" style="color:${decColor}"><ha-icon icon="${decIcon}"></ha-icon>${this._esc(plan.state)}</div>
-            ${a.reason ? `<div class="reason">${this._esc(a.reason)}</div>` : ""}
+            ${a.reason ? `<div class="reason">${this._esc(String(a.reason).replace(/\s*—\s*/g, ", "))}</div>` : ""}
             <div class="sub">${winTxt}</div>
           </div>
           <div class="side">
@@ -653,9 +741,9 @@ class XBatteryPilotCard extends HTMLElement {
           ${tile("mdi:home-lightning-bolt-outline", this._a("load_forecast"), this._t("load"), "kWh", 1)}
           ${tile("mdi:battery-low", this._a("soc_min"), this._t("minSoc"), "%", 0)}
         </div>
+        ${this._config.show_story === false || !rows.length ? "" : `<div class="story"><ha-icon icon="mdi:text-box-outline"></ha-icon><span>${this._esc(this._story(rows, a, target, hold))}</span></div>`}
         ${rows.length ? this._chart(rows, a, target, hold) : `<div class="err">${this._t("noPlan")}</div>`}
         <div class="info"></div>
-        ${curtailed > 0.05 ? `<div class="warn">${this._t("curtailed")}: ${this._n(curtailed)} kWh</div>` : ""}
         <div class="foot"><span>${accTxt}</span><span>${updTxt} · ${modeTxt}</span></div>
       </ha-card>`;
 

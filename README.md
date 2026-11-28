@@ -110,6 +110,7 @@ type: custom:xbattery-pilot-card
 |---|---|---|
 | `prefix` | `sensor.xbattery_pilot_` | Entity prefix |
 | `entity` | — | Plan entity, if it was renamed (e.g. `sensor.my_plan`) |
+| `show_story` | `true` | Plain-language summary of what the plan will do |
 | `show_version` | `true` | Show the installed version next to the title |
 | `history_hours` | `6` | Hours of actual SOC drawn before "now", next to the plan (0 = off) |
 | `control_entity` | — | The automation that applies the plan to the inverter (e.g. `automation.xbattery_pilot_deye`); the footer then shows whether control is on and when it is charging or holding |

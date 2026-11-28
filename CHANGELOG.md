@@ -14,7 +14,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Card: `control_entity` option — footer shows "control off", "controlling", "charging → X%" or "holding X%".
 - Card: own icon and colour for **Hold X%**, **Charge to X%** and **No charge**.
 - Card: installed version shown next to the title (`show_version`, default on).
+- Card: plain-language summary of what the plan will do tonight and tomorrow (`show_story`, default on). The curtailed-solar warning is now part of it.
 - Plan attribute `capacity_wh`.
+
+### Changed
+- Reason texts no longer use dashes.
 
 ## [0.3.0] - 2026-11-27
 
