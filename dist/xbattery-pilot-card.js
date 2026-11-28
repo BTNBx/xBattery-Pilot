@@ -643,8 +643,8 @@ class XBatteryPilotCard extends HTMLElement {
         .save .v { font-size: 16px; font-weight: 700; color: var(--bp-pv); }
         .save .l { font-size: 11px; opacity: .6; }
         .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 10px; }
-        .tile { background: rgba(127,127,127,.12); border-radius: 14px; padding: 10px 12px; min-width: 0; }
-        .tile .v { font-size: 17px; font-weight: 600; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+        .tile { background: rgba(127,127,127,.12); border-radius: 14px; padding: 10px 12px; min-width: 0; text-align: center; }
+        .tile .v { font-size: 17px; font-weight: 600; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 6px; }
         .tile .v ha-icon { --mdc-icon-size: 16px; opacity: .55; flex-shrink: 0; }
         .tile .u { font-size: 12px; opacity: .6; font-weight: 500; }
         .tile .l { font-size: 11px; opacity: .6; margin-top: 2px; }
