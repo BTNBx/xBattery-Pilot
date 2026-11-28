@@ -652,7 +652,8 @@ class XBatteryPilotCard extends HTMLElement {
         svg { width: 100%; height: auto; display: block; touch-action: pan-y; color: var(--primary-text-color); }
         .axis { font-size: 10px; fill: var(--secondary-text-color); }
         .info { font-size: 12px; min-height: 40px; display: flex; flex-direction: column; gap: 4px; margin-top: 8px; color: var(--secondary-text-color); }
-        .info .row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+        .info .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 16px; }
+        .info .row span { display: inline-flex; align-items: center; white-space: nowrap; }
         .info b { color: var(--primary-text-color); }
         .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
         .sq { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
