@@ -660,6 +660,8 @@ class XBatteryPilotCard extends HTMLElement {
         .tile { background: rgba(127,127,127,.12); border-radius: 14px; padding: 10px 12px; min-width: 0; text-align: center; }
         .tile .v { font-size: 17px; font-weight: 600; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 6px; }
         .tile .v ha-icon { --mdc-icon-size: 16px; opacity: .55; flex-shrink: 0; }
+        .tile[style] { background: color-mix(in srgb, var(--c) 14%, transparent); border: 1px solid color-mix(in srgb, var(--c) 28%, transparent); }
+        .tile[style] .v ha-icon { color: var(--c); opacity: 1; }
         .tile .u { font-size: 12px; opacity: .6; font-weight: 500; }
         .tile .l { font-size: 11px; opacity: .6; margin-top: 2px; }
         .tile .x { font-size: 10px; opacity: .5; margin-top: 1px; }
@@ -697,8 +699,8 @@ class XBatteryPilotCard extends HTMLElement {
     const socNow = a.soc_entity ? this._st(a.soc_entity) : null;
     const gridCharge = Number(this._a("grid_charge") || 0);
 
-    const tile = (icon, val, label, unit, d, extra = "") => `
-      <div class="tile"><div class="v"><ha-icon icon="${icon}"></ha-icon><span>${this._n(val, d)} <span class="u">${unit}</span></span></div><div class="l">${label}</div>${extra ? `<div class="x">${extra}</div>` : ""}</div>`;
+    const tile = (icon, val, label, unit, d, extra = "", color = "") => `
+      <div class="tile"${color ? ` style="--c:${color}"` : ""}><div class="v"><ha-icon icon="${icon}"></ha-icon><span>${this._n(val, d)} <span class="u">${unit}</span></span></div><div class="l">${label}</div>${extra ? `<div class="x">${extra}</div>` : ""}</div>`;
     const socN = socNow === null ? null : Number(socNow);
     const batIcon =
       socN === null || isNaN(socN)
@@ -748,12 +750,12 @@ class XBatteryPilotCard extends HTMLElement {
           </div>
         </div>
         <div class="tiles">
-          ${tile("mdi:transmission-tower", this._a("grid_forecast"), this._t("gridForecast"), "kWh", 1, gridCharge > 0 ? this._t("includesCharge", { v: this._n(gridCharge) }) : "")}
-          ${tile("mdi:currency-eur", this._a("cost"), this._t("cost"), "€", 2)}
-          ${tile("mdi:battery-clock-outline", this._a("soc_window_start"), winStart ? this._t("socAt", { t: winStart }) : this._t("socStart"), "%", 0)}
-          ${tile("mdi:solar-power-variant", this._a("pv_forecast"), this._t("solar"), "kWh", 1)}
-          ${tile("mdi:home-lightning-bolt-outline", this._a("load_forecast"), this._t("load"), "kWh", 1)}
-          ${tile("mdi:battery-low", this._a("soc_min"), this._t("minSoc"), "%", 0)}
+          ${tile("mdi:transmission-tower", this._a("grid_forecast"), this._t("gridForecast"), "kWh", 1, gridCharge > 0 ? this._t("includesCharge", { v: this._n(gridCharge) }) : "", "var(--bp-grid)")}
+          ${tile("mdi:currency-eur", this._a("cost"), this._t("cost"), "€", 2, "", "var(--bp-cheias)")}
+          ${tile("mdi:battery-clock-outline", this._a("soc_window_start"), winStart ? this._t("socAt", { t: winStart }) : this._t("socStart"), "%", 0, "", "var(--bp-soc)")}
+          ${tile("mdi:solar-power-variant", this._a("pv_forecast"), this._t("solar"), "kWh", 1, "", "var(--bp-pv)")}
+          ${tile("mdi:home-lightning-bolt-outline", this._a("load_forecast"), this._t("load"), "kWh", 1, "", "var(--bp-load)")}
+          ${tile("mdi:battery-low", this._a("soc_min"), this._t("minSoc"), "%", 0, "", "var(--bp-soc)")}
         </div>
         ${this._config.show_story === false || !rows.length ? "" : `<div class="story"><ha-icon icon="mdi:text-box-outline"></ha-icon><span>${this._esc(this._story(rows, a, target, hold))}</span></div>`}
         ${rows.length ? this._chart(rows, a, target, hold) : `<div class="err">${this._t("noPlan")}</div>`}
