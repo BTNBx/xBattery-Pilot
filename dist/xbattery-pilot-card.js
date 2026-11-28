@@ -506,11 +506,10 @@ class XBatteryPilotCard extends HTMLElement {
       if (r.soc < lo.soc - 0.01) lo = r;
     });
     const minSoc = Number(a.min_soc);
-    if (lo !== rows[0]) {
-      out.push(
-        this._t(lo.soc <= minSoc + 0.5 ? "sMin" : "sLow", { v: this._n(lo.soc, 0), t: T(lo.t) })
-      );
-    }
+    const minTxt =
+      lo !== rows[0] ? this._t(lo.soc <= minSoc + 0.5 ? "sMin" : "sLow", { v: this._n(lo.soc, 0), t: T(lo.t) }) : "";
+    let solarTxt = "";
+    let solarAt = null;
     const pv = Number(this._a("pv_forecast") || 0);
     const after = rows.filter((r) => we === null || tm(r) >= we);
     if (pv >= 0.5 && after.length) {
@@ -518,12 +517,14 @@ class XBatteryPilotCard extends HTMLElement {
       after.forEach((r) => {
         if (r.soc > hi.soc + 0.01) hi = r;
       });
-      out.push(
+      solarAt = tm(hi);
+      solarTxt =
         hi.soc >= 99
           ? this._t("sFull", { pv: this._n(pv, 1), t: T(hi.t) })
-          : this._t("sSolar", { pv: this._n(pv, 1), v: this._n(hi.soc, 0), t: T(hi.t) })
-      );
+          : this._t("sSolar", { pv: this._n(pv, 1), v: this._n(hi.soc, 0), t: T(hi.t) });
     }
+    if (solarTxt && minTxt && tm(lo) > solarAt) out.push(solarTxt, minTxt);
+    else out.push(...[minTxt, solarTxt].filter(Boolean));
     const g = Number(this._a("grid_forecast") || 0);
     const pmin = Math.min(...rows.map((r) => r.price));
     const peak = rows.filter((r) => r.price > pmin + 1e-9).reduce((s, r) => s + r.grid, 0) / 1000;
@@ -657,7 +658,7 @@ class XBatteryPilotCard extends HTMLElement {
         .info b { color: var(--primary-text-color); }
         .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
         .sq { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
-        .story { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.45; background: rgba(127,127,127,.10); border-radius: 14px; padding: 10px 12px; margin: 0 0 12px; }
+        .story { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.45; text-align: justify; hyphens: auto; background: rgba(127,127,127,.10); border-radius: 14px; padding: 10px 12px; margin: 0 0 12px; }
         .story ha-icon { --mdc-icon-size: 18px; opacity: .55; flex-shrink: 0; margin-top: 1px; }
         .warn { font-size: 12px; color: var(--bp-cheias); margin-top: 6px; }
         .foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--secondary-text-color); margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(127,127,127,.18); }
