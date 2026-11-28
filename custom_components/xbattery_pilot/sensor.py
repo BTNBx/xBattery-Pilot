@@ -42,6 +42,7 @@ SENSORS: tuple[PlannerSensorDescription, ...] = (
             "reason": d["reason"],
             "min_soc": d["min_soc"],
             "safety_margin": d.get("safety_margin"),
+            "capacity_wh": d.get("capacity_wh"),
             "soc_entity": d["soc_entity"],
             "updated_at": d["updated_at"],
             "mode": d["mode"],

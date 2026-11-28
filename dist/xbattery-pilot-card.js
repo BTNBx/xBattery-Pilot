@@ -1,4 +1,4 @@
-const BP_VERSION = "0.3.0";
+const BP_VERSION = "0.4.0";
 
 // Plan entity: English ID (new installs) or Portuguese ID (installs before 0.3.0).
 const BP_PLAN_IDS = ["plan", "plano"];
@@ -30,6 +30,14 @@ const BP_I18N = {
     lSolar: "Solar",
     lLoad: "Load",
     lGrid: "Grid",
+    lSocReal: "Actual SOC",
+    lSocPlan: "Planned SOC",
+    reserve: "reserve",
+    holdShort: "hold {v}%",
+    chargingNow: "charging → {v}%",
+    holdingNow: "holding {v}%",
+    controlOff: "control off",
+    actual: "actual",
     vazio: "Off-peak",
     cheias: "Mid-peak",
     ponta: "Peak",
@@ -60,6 +68,14 @@ const BP_I18N = {
     lSolar: "Solar",
     lLoad: "Consumo",
     lGrid: "Rede",
+    lSocReal: "SOC real",
+    lSocPlan: "SOC previsto",
+    reserve: "reserva",
+    holdShort: "manter {v}%",
+    chargingNow: "a carregar → {v}%",
+    holdingNow: "a manter {v}%",
+    controlOff: "controlo desligado",
+    actual: "real",
     vazio: "Vazio",
     cheias: "Cheias",
     ponta: "Ponta",
@@ -140,8 +156,10 @@ class XBatteryPilotCard extends HTMLElement {
   }
 
   setConfig(config) {
-    this._config = { prefix: "sensor.xbattery_pilot_", title: "xBattery Pilot", ...config };
+    this._config = { prefix: "sensor.xbattery_pilot_", title: "xBattery Pilot", history_hours: 6, ...config };
     this._sig = null;
+    this._hist = null;
+    this._histAt = 0;
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
   }
 
@@ -151,6 +169,11 @@ class XBatteryPilotCard extends HTMLElement {
     const socId = plan?.attributes?.soc_entity;
     const ids = [this._planId(), ...BP_KEYS.map((k) => this._e(k))];
     if (socId) ids.push(socId);
+    if (this._config.control_entity) ids.push(this._config.control_entity);
+    if (socId && Number(this._config.history_hours) > 0 && Date.now() - this._histAt > 300000) {
+      this._histAt = Date.now();
+      this._loadHistory(socId);
+    }
     const sig = ids
       .map((id) => {
         const st = hass.states[id];
@@ -160,6 +183,48 @@ class XBatteryPilotCard extends HTMLElement {
     if (sig === this._sig) return;
     this._sig = sig;
     this._render();
+  }
+
+  async _loadHistory(socId) {
+    const hours = Math.min(24, Math.max(1, Number(this._config.history_hours) || 6));
+    const now = Date.now();
+    const slot = 1800000;
+    const end = Math.floor(now / slot) * slot;
+    const start = end - hours * 2 * slot;
+    try {
+      const res = await this._hass.callWS({
+        type: "history/history_during_period",
+        start_time: new Date(start).toISOString(),
+        end_time: new Date(end).toISOString(),
+        entity_ids: [socId],
+        minimal_response: true,
+        no_attributes: true,
+      });
+      const pts = (res?.[socId] || [])
+        .map((p) => ({ t: (p.lu ?? p.lc) * 1000, v: Number(p.s) }))
+        .filter((p) => !isNaN(p.v) && !isNaN(p.t));
+      const out = [];
+      let last = pts.length ? pts[0].v : null;
+      let k = 0;
+      for (let t = start; t < end; t += slot) {
+        let sum = 0;
+        let cnt = 0;
+        while (k < pts.length && pts[k].t < t + slot) {
+          if (pts[k].t >= t) {
+            sum += pts[k].v;
+            cnt++;
+          }
+          last = pts[k].v;
+          k++;
+        }
+        out.push({ t, soc: cnt ? sum / cnt : last });
+      }
+      this._hist = out.filter((p) => p.soc !== null);
+      this._sig = null;
+      this._render();
+    } catch (e) {
+      this._hist = null;
+    }
   }
 
   getCardSize() {
@@ -246,11 +311,14 @@ class XBatteryPilotCard extends HTMLElement {
     return d;
   }
 
-  _chart(rows, a, target) {
+  _chart(rows, a, target, hold) {
     const n = rows.length;
+    const hist = Array.isArray(this._hist) ? this._hist : [];
+    const hs = hist.length;
     const cw = W - PL - PR;
     const ch = H - PT - PB;
-    const bw = cw / n;
+    const bw = cw / (n + hs);
+    const X0 = PL + hs * bw;
     const base = PT + ch;
     const toW = (wh) => wh * 2;
 
@@ -258,7 +326,8 @@ class XBatteryPilotCard extends HTMLElement {
     rows.forEach((r) => (maxP = Math.max(maxP, toW(r.pv), toW(r.load), toW(r.grid))));
     maxP = Math.ceil(maxP / 500) * 500;
 
-    const x = (i) => PL + i * bw + bw / 2;
+    const x = (i) => X0 + i * bw + bw / 2;
+    const xh = (j) => PL + j * bw + bw / 2;
     const yP = (w) => PT + (1 - w / maxP) * ch;
     const yS = (s) => PT + (1 - s / 100) * ch;
 
@@ -281,11 +350,11 @@ class XBatteryPilotCard extends HTMLElement {
       }
     });
     if (wi0 >= 0) {
-      const wx = PL + wi0 * bw;
+      const wx = X0 + wi0 * bw;
       const ww = (wi1 - wi0 + 1) * bw;
       const on = target > 0;
       svg += `<rect x="${wx}" y="${PT}" width="${ww}" height="${ch}" fill="${on ? "var(--bp-soc)" : "currentColor"}" opacity="${on ? 0.14 : 0.05}" rx="6"/>`;
-      svg += `<text x="${wx + ww / 2}" y="${PT - 5}" class="axis" text-anchor="middle"${on ? ' fill="var(--bp-soc)"' : ""}>${on ? this._t("chargeTo", { v: Math.round(target) }) : this._t("windowShort")}</text>`;
+      svg += `<text x="${wx + ww / 2}" y="${PT - 5}" class="axis" text-anchor="middle"${on ? ' fill="var(--bp-soc)"' : ""}>${on ? this._t(hold ? "holdShort" : "chargeTo", { v: Math.round(target) }) : this._t("windowShort")}</text>`;
       if (target > 0) {
         const ty = yS(target);
         svg += `<line x1="${wx}" x2="${wx + ww}" y1="${ty}" y2="${ty}" stroke="var(--bp-soc)" stroke-width="1.5" stroke-dasharray="5 3"/>`;
@@ -306,6 +375,15 @@ class XBatteryPilotCard extends HTMLElement {
       const my = yS(minSoc);
       svg += `<line x1="${PL}" x2="${W - PR}" y1="${my}" y2="${my}" stroke="var(--bp-soc)" stroke-width="1" stroke-dasharray="3 4" opacity="0.55"/>`;
       svg += `<text x="${W - PR + 6}" y="${my + 3}" class="axis" fill="var(--bp-soc)">${this._t("min")}</text>`;
+      const margin = Number(a.safety_margin);
+      const cap = Number(a.capacity_wh);
+      if (margin > 0 && cap > 0) {
+        const rs = Math.min(100, minSoc + ((margin * 1000) / cap) * 100);
+        const ry = yS(rs);
+        svg += `<rect x="${PL}" y="${ry}" width="${cw}" height="${Math.max(0, my - ry)}" fill="var(--bp-soc)" opacity="0.06"/>`;
+        svg += `<line x1="${PL}" x2="${W - PR}" y1="${ry}" y2="${ry}" stroke="var(--bp-soc)" stroke-width="1" stroke-dasharray="1 3" opacity="0.5"/>`;
+        svg += `<text x="${PL + 3}" y="${ry - 3}" class="axis" fill="var(--bp-soc)" opacity="0.8">${this._t("reserve")}</text>`;
+      }
     }
 
     const ma = (k) =>
@@ -322,7 +400,7 @@ class XBatteryPilotCard extends HTMLElement {
     rows.forEach((r, i) => {
       if (r.grid > 0) {
         const h = base - yP(toW(r.grid));
-        svg += `<rect x="${PL + i * bw + bw * 0.2}" y="${base - h}" width="${bw * 0.6}" height="${h}" rx="1.5" fill="var(--bp-grid)" opacity="0.85"/>`;
+        svg += `<rect x="${X0 + i * bw + bw * 0.2}" y="${base - h}" width="${bw * 0.6}" height="${h}" rx="1.5" fill="var(--bp-grid)" opacity="0.85"/>`;
       }
     });
 
@@ -332,15 +410,30 @@ class XBatteryPilotCard extends HTMLElement {
     const socPath = this._smooth(rows.map((r, i) => [x(i), yS(r.soc)]));
     svg += `<path d="${socPath}" fill="none" stroke="var(--bp-soc)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>`;
 
-    svg += `<line x1="${PL}" x2="${PL}" y1="${PT}" y2="${base}" stroke="currentColor" stroke-width="1" opacity="0.35"/>`;
-    svg += `<text x="${PL + 3}" y="${PT + 9}" class="axis">${this._t("now")}</text>`;
+    if (hs) {
+      svg += `<rect x="${PL}" y="${PT}" width="${hs * bw}" height="${ch}" fill="currentColor" opacity="0.035"/>`;
+      const hpts = hist.map((p, j) => [xh(j), yS(p.soc)]);
+      hpts.push([x(0), yS(rows[0].soc)]);
+      svg += `<path d="${this._smooth(hpts)}" fill="none" stroke="var(--bp-soc)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" opacity="0.5"/>`;
+      svg += `<text x="${PL + 3}" y="${PT + 9}" class="axis">${this._t("actual")}</text>`;
+      hist.forEach((p, j) => {
+        svg += `<rect x="${PL + j * bw}" y="${base + 4}" width="${bw + 0.5}" height="5" fill="currentColor" opacity="0.12"/>`;
+        const [hh, mm] = this._time(new Date(p.t).toISOString()).split(":").map(Number);
+        if (mm === 0 && hh % 3 === 0) {
+          svg += `<text x="${PL + j * bw}" y="${H - 6}" class="axis" text-anchor="middle">${String(hh).padStart(2, "0")}h</text>`;
+        }
+      });
+    }
+
+    svg += `<line x1="${X0}" x2="${X0}" y1="${PT}" y2="${base}" stroke="currentColor" stroke-width="1" opacity="0.35"/>`;
+    svg += `<text x="${X0 + 3}" y="${PT + 9}" class="axis">${this._t("now")}</text>`;
 
     rows.forEach((r, i) => {
-      svg += `<rect x="${PL + i * bw}" y="${base + 4}" width="${bw + 0.5}" height="5" fill="var(--bp-${periods[i]})"/>`;
+      svg += `<rect x="${X0 + i * bw}" y="${base + 4}" width="${bw + 0.5}" height="5" fill="var(--bp-${periods[i]})"/>`;
       const hm = this._time(r.t);
       const [hh, mm] = hm.split(":").map(Number);
       if (mm === 0 && hh % 3 === 0) {
-        svg += `<text x="${PL + i * bw}" y="${H - 6}" class="axis" text-anchor="middle">${String(hh).padStart(2, "0")}h</text>`;
+        svg += `<text x="${X0 + i * bw}" y="${H - 6}" class="axis" text-anchor="middle">${String(hh).padStart(2, "0")}h</text>`;
       }
     });
 
@@ -348,7 +441,7 @@ class XBatteryPilotCard extends HTMLElement {
     svg += `<circle id="cursor-dot" r="4" cx="0" cy="0" fill="var(--bp-soc)" opacity="0"/>`;
     svg += `<rect id="hit" x="${PL}" y="0" width="${cw}" height="${H}" fill="transparent"/>`;
 
-    this._geo = { n, bw, x, yS, periods };
+    this._geo = { n, hs, bw, x, xh, yS, periods };
     return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${svg}</svg>`;
   }
 
@@ -358,7 +451,8 @@ class XBatteryPilotCard extends HTMLElement {
         <span><i class="dot" style="background:var(--bp-pv)"></i>${this._t("lSolar")}</span>
         <span><i class="dot" style="background:var(--bp-load)"></i>${this._t("lLoad")}</span>
         <span><i class="dot" style="background:var(--bp-grid)"></i>${this._t("lGrid")}</span>
-        <span><i class="dot" style="background:var(--bp-soc)"></i>SOC</span>
+        <span><i class="dot" style="background:var(--bp-soc)"></i>${this._t("lSocPlan")}</span>
+        ${this._hist?.length ? `<span><i class="dot" style="background:var(--bp-soc);opacity:.5"></i>${this._t("lSocReal")}</span>` : ""}
       </div>
       <div class="row">
         <span><i class="sq" style="background:var(--bp-vazio)"></i>${this._t("vazio")}</span>
@@ -373,6 +467,19 @@ class XBatteryPilotCard extends HTMLElement {
     const cursor = root.getElementById("cursor");
     const dot = root.getElementById("cursor-dot");
     if (!info || !cursor) return;
+    const g0 = this._geo;
+    if (i !== null && i < 0 && g0 && this._hist && i + g0.hs >= 0) {
+      const p = this._hist[i + g0.hs];
+      const cx = g0.xh(i + g0.hs);
+      cursor.setAttribute("x1", cx);
+      cursor.setAttribute("x2", cx);
+      cursor.setAttribute("opacity", "0.35");
+      dot.setAttribute("cx", cx);
+      dot.setAttribute("cy", g0.yS(p.soc));
+      dot.setAttribute("opacity", "0.6");
+      info.innerHTML = `<div class="row"><b>${this._time(new Date(p.t).toISOString())}</b><span><i class="dot" style="background:var(--bp-soc);opacity:.5"></i>${this._t("lSocReal")} ${this._n(p.soc, 0)}%</span></div>`;
+      return;
+    }
     if (i === null || !this._rows || i < 0 || i >= this._rows.length) {
       cursor.setAttribute("opacity", "0");
       dot.setAttribute("opacity", "0");
@@ -404,8 +511,8 @@ class XBatteryPilotCard extends HTMLElement {
     const pick = (ev) => {
       const rect = svg.getBoundingClientRect();
       const px = ((ev.clientX - rect.left) * W) / rect.width;
-      const i = Math.floor((px - PL) / this._geo.bw);
-      this._select(Math.max(0, Math.min(this._geo.n - 1, i)));
+      const i = Math.floor((px - PL) / this._geo.bw) - this._geo.hs;
+      this._select(Math.max(-this._geo.hs, Math.min(this._geo.n - 1, i)));
     };
     svg.addEventListener("pointermove", pick);
     svg.addEventListener("pointerdown", pick);
@@ -431,7 +538,8 @@ class XBatteryPilotCard extends HTMLElement {
         ha-card { padding: 16px; overflow: hidden; }
         .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
         .title { font-size: 11px; letter-spacing: .04em; font-weight: 700; opacity: .6; }
-        .decision { font-size: 24px; font-weight: 700; margin-top: 4px; line-height: 1.15; }
+        .decision { font-size: 24px; font-weight: 700; margin-top: 4px; line-height: 1.15; display: flex; align-items: center; gap: 6px; }
+        .decision ha-icon { --mdc-icon-size: 24px; flex-shrink: 0; }
         .reason { font-size: 13px; opacity: .8; margin-top: 4px; line-height: 1.3; }
         .sub { font-size: 12px; opacity: .55; margin-top: 2px; }
         .side { text-align: right; white-space: nowrap; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
@@ -472,6 +580,7 @@ class XBatteryPilotCard extends HTMLElement {
     this._rows = rows;
     const target = Number(this._a("target_soc") || 0);
     const charging = target > 0;
+    const hold = charging && Number(this._a("grid_charge") || 0) < 0.05;
     const savings = Number(this._a("savings") || 0);
     const winTxt = a.window_start && a.window_end ? `${this._t("window")} ${this._time(a.window_start)}–${this._time(a.window_end)}` : "";
     const curtailed = Number(this._a("curtailed") || 0);
@@ -502,14 +611,25 @@ class XBatteryPilotCard extends HTMLElement {
             load: `<span class="${accCls(accLoad ?? null)}">${this._signed(accLoad) ?? "–"}</span>`,
           });
     const updTxt = a.updated_at ? `${this._t("updated")} ${this._time(a.updated_at)}` : "";
-    const modeTxt = ["control", "controlo"].includes(a.mode) ? this._t("control") : this._t("readOnly");
+    let modeTxt = ["control", "controlo"].includes(a.mode) ? this._t("control") : this._t("readOnly");
+    const ctl = this._config.control_entity ? this._hass.states[this._config.control_entity] : null;
+    if (ctl) {
+      const inWin =
+        a.window_start && a.window_end && Date.now() >= new Date(a.window_start).getTime() && Date.now() < new Date(a.window_end).getTime();
+      if (ctl.state !== "on") modeTxt = `<span class="bad">${this._t("controlOff")}</span>`;
+      else if (inWin && charging)
+        modeTxt = `<span style="color:var(--bp-soc)">${this._t(hold ? "holdingNow" : "chargingNow", { v: Math.round(target) })}</span>`;
+      else modeTxt = this._t("control");
+    }
+    const decColor = hold ? "var(--bp-vazio)" : charging ? "var(--bp-soc)" : "inherit";
+    const decIcon = hold ? "mdi:battery-lock" : charging ? "mdi:battery-charging-high" : "mdi:battery-check-outline";
 
     this.shadowRoot.innerHTML = `${style}
       <ha-card>
         <div class="head">
           <div>
             <div class="title">${this._esc(this._config.title)}</div>
-            <div class="decision" style="color:${charging ? "var(--bp-soc)" : "inherit"}">${this._esc(plan.state)}</div>
+            <div class="decision" style="color:${decColor}"><ha-icon icon="${decIcon}"></ha-icon>${this._esc(plan.state)}</div>
             ${a.reason ? `<div class="reason">${this._esc(a.reason)}</div>` : ""}
             <div class="sub">${winTxt}</div>
           </div>
@@ -526,7 +646,7 @@ class XBatteryPilotCard extends HTMLElement {
           ${tile("mdi:home-lightning-bolt-outline", this._a("load_forecast"), this._t("load"), "kWh", 1)}
           ${tile("mdi:battery-low", this._a("soc_min"), this._t("minSoc"), "%", 0)}
         </div>
-        ${rows.length ? this._chart(rows, a, target) : `<div class="err">${this._t("noPlan")}</div>`}
+        ${rows.length ? this._chart(rows, a, target, hold) : `<div class="err">${this._t("noPlan")}</div>`}
         <div class="info"></div>
         ${curtailed > 0.05 ? `<div class="warn">${this._t("curtailed")}: ${this._n(curtailed)} kWh</div>` : ""}
         <div class="foot"><span>${accTxt}</span><span>${updTxt} · ${modeTxt}</span></div>

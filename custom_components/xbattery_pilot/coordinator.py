@@ -417,6 +417,7 @@ class XBatteryPilotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "acc_pv": acc_pv,
             "acc_load": acc_load,
             "min_soc": float(cfg[CONF_MIN_SOC]),
+            "capacity_wh": float(cfg[CONF_CAPACITY]),
             "soc_entity": cfg[CONF_SOC_SENSOR],
             "updated_at": now.isoformat(),
             "mode": "read_only",

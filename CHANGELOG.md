@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-11-28
+
+### Added
+- Card: actual SOC of the last hours (`history_hours`, default 6) drawn before "now", next to the planned SOC.
+- Card: safety-margin reserve band above the minimum SOC line (needs the new `capacity_wh` plan attribute).
+- Card: `control_entity` option — footer shows "control off", "controlling", "charging → X%" or "holding X%".
+- Card: own icon and colour for **Hold X%**, **Charge to X%** and **No charge**.
+- Plan attribute `capacity_wh`.
+
 ## [0.3.0] - 2026-11-27
 
 ### Changed
@@ -82,7 +91,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Sensors for the plan, target SOC, grid charge, forecast cost and savings, solar and consumption forecast, minimum SOC and curtailed solar.
 - Lovelace card `custom:xbattery-pilot-card`.
 
-[Unreleased]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.2.0...v0.2.1
