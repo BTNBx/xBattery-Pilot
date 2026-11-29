@@ -64,7 +64,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 - Plain-language reason for each decision (`reason` attribute on `sensor.xbattery_pilot_plano`).
-- `sensor.xbattery_pilot_rede_prevista` — total grid energy forecast for the next 24 h.
+- `sensor.xbattery_pilot_rede_prevista`: total grid energy forecast for the next 24 h.
 - Forecast accuracy tracking: the day-ahead forecast is stored and compared with the real values (`sensor.xbattery_pilot_desvio_solar_ontem`, `sensor.xbattery_pilot_desvio_consumo_ontem`).
 - New option: daily solar production sensor (used for accuracy tracking).
 - New plan attributes: `min_soc`, `soc_entity`, `updated_at`, `mode`.
