@@ -1,4 +1,4 @@
-const BP_VERSION = "0.3.1";
+const BP_VERSION = "0.3.2";
 
 // Plan entity: English ID (new installs) or Portuguese ID (installs before 0.3.0).
 const BP_PLAN_IDS = ["plan", "plano"];
@@ -32,6 +32,7 @@ const BP_I18N = {
     lGrid: "Grid",
     lSocReal: "Actual SOC",
     range: "{a} to {b}",
+    tomorrowAt: "{t} tomorrow",
     dNone: "No charge",
     dHold: "Hold {v}%",
     dCharge: "Charge to {v}%",
@@ -93,6 +94,7 @@ const BP_I18N = {
     lGrid: "Rede",
     lSocReal: "SOC real",
     range: "{a} às {b}",
+    tomorrowAt: "{t} de amanhã",
     dNone: "Sem carga",
     dHold: "Manter {v}%",
     dCharge: "Carregar até {v}%",
@@ -514,34 +516,38 @@ class XBatteryPilotCard extends HTMLElement {
   _story(rows, a, target, hold) {
     if (!rows.length) return "";
     const T = (iso) => this._time(iso);
+    const tm = (r) => new Date(r.t).getTime();
+    const today = new Date().toDateString();
+    // Time with "tomorrow" when it is not today
+    const TD = (iso) => (new Date(iso).toDateString() === today ? T(iso) : this._t("tomorrowAt", { t: T(iso) }));
     const ws = a.window_start ? new Date(a.window_start).getTime() : null;
     const we = a.window_end ? new Date(a.window_end).getTime() : null;
-    const tm = (r) => new Date(r.t).getTime();
-    const out = [];
+    const ev = []; // [time, text]
     const socWs = this._a("soc_window_start");
     if (target > 0 && hold) {
-      out.push(this._t("sHold", { a: T(a.window_start), b: T(a.window_end), v: Math.round(target) }));
+      ev.push([ws, this._t("sHold", { a: T(a.window_start), b: T(a.window_end), v: Math.round(target) })]);
     } else if (target > 0) {
       const done = rows.find((r) => ws !== null && tm(r) >= ws && tm(r) < we && r.soc >= target - 0.5);
       const kwh = this._n(this._a("grid_charge"), 1);
-      out.push(
+      ev.push([
+        ws,
         done
           ? this._t("sCharge", { t: T(a.window_start), v: Math.round(target), kwh, e: T(new Date(tm(done) + 1800000).toISOString()) })
-          : this._t("sChargeNoEnd", { t: T(a.window_start), v: Math.round(target), kwh })
-      );
+          : this._t("sChargeNoEnd", { t: T(a.window_start), v: Math.round(target), kwh }),
+      ]);
     } else {
-      out.push(this._t("sNoCharge"));
-      if (socWs !== null && socWs !== undefined && a.window_start) out.push(this._t("sArrive", { t: T(a.window_start), v: this._n(socWs, 0) }));
+      let txt = this._t("sNoCharge");
+      if (socWs !== null && socWs !== undefined && a.window_start) txt += " " + this._t("sArrive", { t: T(a.window_start), v: this._n(socWs, 0) });
+      ev.push([ws ?? 0, txt]);
     }
     let lo = rows[0];
     rows.forEach((r) => {
       if (r.soc < lo.soc - 0.01) lo = r;
     });
     const minSoc = Number(a.min_soc);
-    const minTxt =
-      lo !== rows[0] ? this._t(lo.soc <= minSoc + 0.5 ? "sMin" : "sLow", { v: this._n(lo.soc, 0), t: T(lo.t) }) : "";
-    let solarTxt = "";
-    let solarAt = null;
+    if (lo !== rows[0]) {
+      ev.push([tm(lo), this._t(lo.soc <= minSoc + 0.5 ? "sMin" : "sLow", { v: this._n(lo.soc, 0), t: TD(lo.t) })]);
+    }
     const pv = Number(this._a("pv_forecast") || 0);
     const after = rows.filter((r) => we === null || tm(r) >= we);
     if (pv >= 0.5 && after.length) {
@@ -549,14 +555,15 @@ class XBatteryPilotCard extends HTMLElement {
       after.forEach((r) => {
         if (r.soc > hi.soc + 0.01) hi = r;
       });
-      solarAt = tm(hi);
-      solarTxt =
+      ev.push([
+        tm(hi),
         hi.soc >= 99
-          ? this._t("sFull", { pv: this._n(pv, 1), t: T(hi.t) })
-          : this._t("sSolar", { pv: this._n(pv, 1), v: this._n(hi.soc, 0), t: T(hi.t) });
+          ? this._t("sFull", { pv: this._n(pv, 1), t: TD(hi.t) })
+          : this._t("sSolar", { pv: this._n(pv, 1), v: this._n(hi.soc, 0), t: TD(hi.t) }),
+      ]);
     }
-    if (solarTxt && minTxt && tm(lo) > solarAt) out.push(solarTxt, minTxt);
-    else out.push(...[minTxt, solarTxt].filter(Boolean));
+    ev.sort((x, y) => x[0] - y[0]);
+    const out = ev.map((e) => e[1]);
     const g = Number(this._a("grid_forecast") || 0);
     const pmin = Math.min(...rows.map((r) => r.price));
     const peak = rows.filter((r) => r.price > pmin + 1e-9).reduce((s, r) => s + r.grid, 0) / 1000;
@@ -568,43 +575,6 @@ class XBatteryPilotCard extends HTMLElement {
     const cur = Number(this._a("curtailed") || 0);
     if (cur > 0.05) out.push(this._t("sCurtail", { v: this._n(cur, 1) }));
     return out.join(" ");
-  }
-
-  _decisionText(target, hold, fallback) {
-    if (!this._config.language || this._config.language === "auto") return fallback;
-    if (!target) return this._t("dNone");
-    return this._t(hold ? "dHold" : "dCharge", { v: Math.round(target) });
-  }
-
-  // Reason texts come from the integration in the Home Assistant language;
-  // when the card language is forced, known reasons are translated here.
-  _reasonText(reason) {
-    const txt = String(reason).replace(/\s*—\s*/g, ", ");
-    const lang = this._config.language;
-    if (!lang || lang === "auto") return txt;
-    const low = txt.toLowerCase();
-    const num = (txt.match(/[\d]+(?:[.,]\d+)?/) || [""])[0].replace(/[.,]/, lang === "pt" ? "," : ".");
-    let k = null;
-    if (/reserva de segurança|safety reserve/.test(low)) k = "rHold";
-    else if (/carga de segurança|safety charge/.test(low)) k = "rMargin";
-    else if (/^evita|^avoids/.test(low)) k = "rAvoid";
-    else if (/cobrem|cover the load/.test(low)) k = "rCovered";
-    else if (/solar previsto|forecast solar/.test(low)) k = "rSolar";
-    else if (/vazio|off-peak/.test(low)) k = "rOffpeak";
-    return k ? this._t(k, { v: num }) : txt;
-  }
-
-  // The ha-card element is created once and kept, so card-mod styles and the
-  // background stay applied; only its content is re-rendered.
-  _body(style) {
-    let card = this.shadowRoot.querySelector("ha-card");
-    if (!card) {
-      this.shadowRoot.innerHTML = `${style}<ha-card><div id="bp"></div></ha-card>`;
-      card = this.shadowRoot.querySelector("ha-card");
-    }
-    const bg = this._config.background;
-    card.style.background = bg ? bg : "";
-    return card.querySelector("#bp");
   }
 
   _legend() {
