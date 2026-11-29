@@ -117,6 +117,8 @@ type: custom:xbattery-pilot-card
 | `control_entity` | — | The automation that applies the plan to the inverter (e.g. `automation.xbattery_pilot_deye`); the footer then shows whether control is on and when it is charging or holding |
 | `title` | `xBattery Pilot` | Card title |
 
+<p align="center"><img src="docs/card.png" alt="xBattery Pilot card" width="420"></p>
+
 What the card shows, from top to bottom:
 
 - **Header:** title with the installed version, the decision (*Charge to X%*, *Hold X%* or *No charge*) with its own icon and colour, the reason, the charge window and the current battery SOC.
