@@ -137,76 +137,7 @@ The integration only plans. This automation applies the plan to a Deye inverter 
 
 It checks every 2 minutes and only writes what differs, so a write the inverter missed is retried. Adjust the entity IDs to your Solarman setup and turn off any other automation that writes the same programmes.
 
-```yaml
-alias: xBattery Pilot → Deye
-mode: queued
-max: 3
-triggers:
-  - trigger: state
-    entity_id: sensor.xbattery_pilot_plan
-  - trigger: time_pattern
-    minutes: /2
-  - trigger: homeassistant
-    event: start
-actions:
-  - variables:
-      ws: "{{ state_attr('sensor.xbattery_pilot_plan', 'window_start') }}"
-      we: "{{ state_attr('sensor.xbattery_pilot_plan', 'window_end') }}"
-      target: "{{ state_attr('sensor.xbattery_pilot_plan', 'target_soc') | int(0) }}"
-  - variables:
-      charge: "{{ ws is not none and we is not none and as_datetime(ws) <= now() < as_datetime(we) and target > 0 }}"
-  - variables:
-      soc: "{{ target if charge else states('number.deye_battery_low_soc') | int(20) }}"
-      mode: "{{ 'Grid' if charge else 'Disabled' }}"
-  - if:
-      - condition: template
-        value_template: "{{ charge and states('number.deye_battery_grid_charging_current') | int(0) != 40 }}"
-    then:
-      - action: number.set_value
-        target:
-          entity_id: number.deye_battery_grid_charging_current
-        data:
-          value: 40
-  - repeat:
-      for_each: [1, 2, 3, 4, 5, 6]
-      sequence:
-        - if:
-            - condition: template
-              value_template: "{{ states('number.deye_program_' ~ repeat.item ~ '_soc') | int(-1) != soc | int }}"
-          then:
-            - action: number.set_value
-              target:
-                entity_id: "number.deye_program_{{ repeat.item }}_soc"
-              data:
-                value: "{{ soc }}"
-            - delay:
-                seconds: 2
-        - if:
-            - condition: template
-              value_template: "{{ states('select.deye_program_' ~ repeat.item ~ '_charging') != mode }}"
-          then:
-            - action: select.select_option
-              target:
-                entity_id: "select.deye_program_{{ repeat.item }}_charging"
-              data:
-                option: "{{ mode }}"
-            - delay:
-                seconds: 2
-  - if:
-      - condition: template
-        value_template: "{{ charge and is_state('switch.deye_battery_grid_charging', 'off') }}"
-    then:
-      - action: switch.turn_on
-        target:
-          entity_id: switch.deye_battery_grid_charging
-  - if:
-      - condition: template
-        value_template: "{{ not charge and is_state('switch.deye_battery_grid_charging', 'on') }}"
-    then:
-      - action: switch.turn_off
-        target:
-          entity_id: switch.deye_battery_grid_charging
-```
+The automation is in [docs/deye-automation.yaml](docs/deye-automation.yaml). Paste it in **Settings → Automations → Create → ⋮ → Edit in YAML**.
 
 > Installs from before 0.3.0 use `sensor.xbattery_pilot_plano` instead of `sensor.xbattery_pilot_plan`.
 
