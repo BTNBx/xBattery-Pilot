@@ -311,6 +311,12 @@ class XBatteryPilotCard extends HTMLElement {
 
   _n(v, d = 1) {
     if (v === null || v === undefined || v === "" || isNaN(Number(v))) return "–";
+    const forced = this._config?.language;
+    if (forced && forced !== "auto") {
+      // Forced language: fixed decimal separator, independent of browser and HA number settings.
+      const txt = Number(v).toFixed(d);
+      return forced === "pt" ? txt.replace(".", ",") : txt;
+    }
     return Number(v).toLocaleString(this._locale(), { minimumFractionDigits: d, maximumFractionDigits: d });
   }
 
