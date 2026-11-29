@@ -11,14 +11,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 - Card: actual SOC of the last hours (`history_hours`, default 6) drawn before "now", next to the planned SOC.
 - Card: safety-margin reserve band above the minimum SOC line (needs the new `capacity_wh` plan attribute).
-- Card: `control_entity` option — footer shows "control off", "controlling", "charging → X%" or "holding X%".
+- Card: `control_entity` option; the footer shows "control off", "controlling", "charging → X%" or "holding X%".
 - Card: own icon and colour for **Hold X%**, **Charge to X%** and **No charge**.
 - Card: installed version shown next to the title (`show_version`, default on).
 - Card: plain-language summary of what the plan will do tonight and tomorrow (`show_story`, default on). The curtailed-solar warning is now part of it.
+- Card: tiles tinted with the colour of their line in the chart, with centred content.
 - Plan attribute `capacity_wh`.
 
 ### Changed
 - Reason texts no longer use dashes.
+- Card: legend and tooltip rows centred; summary text justified and written in time order.
 
 ### Fixed
 - Card: card-mod styles (e.g. a custom background) were lost on every update; the card element is now kept and only its content is redrawn. New `background` option.

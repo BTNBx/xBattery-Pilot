@@ -117,7 +117,13 @@ type: custom:xbattery-pilot-card
 | `control_entity` | — | The automation that applies the plan to the inverter (e.g. `automation.xbattery_pilot_deye`); the footer then shows whether control is on and when it is charging or holding |
 | `title` | `xBattery Pilot` | Card title |
 
-Drag across the chart to see solar, consumption, grid, SOC and tariff for each half hour. The shaded band above the minimum SOC is the safety-margin reserve.
+What the card shows, from top to bottom:
+
+- **Header:** title with the installed version, the decision (*Charge to X%*, *Hold X%* or *No charge*) with its own icon and colour, the reason, the charge window and the current battery SOC.
+- **Tiles:** grid forecast, cost, SOC at the start of the window, solar forecast, load forecast and minimum SOC. Each tile is tinted with the colour of its line in the chart (grid red, solar green, load blue, SOC violet, cost amber).
+- **Summary:** a short plain-language text with what will happen, in time order (e.g. *"No grid charge tonight. The battery reaches 04:00 at 38%. With 7.5 kWh of solar the battery climbs to 66% around 15:30..."*).
+- **Chart:** the actual SOC of the last hours on the left of "now", then the half-hourly plan with solar, load, grid bars, planned SOC, the charge window, the minimum SOC line, the safety-margin reserve band and the tariff strip below. Drag across it to see the values of each half hour.
+- **Footer:** yesterday's forecast accuracy, last update and the control status.
 
 ## How it works
 
