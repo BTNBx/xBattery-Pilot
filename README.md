@@ -100,7 +100,7 @@ The card lives in `dist/xbattery-pilot-card.js`.
 1. Add it as a dashboard resource (**Settings → Dashboards → ⋮ → Resources**), type **JavaScript module**, either:
    - `https://cdn.jsdelivr.net/gh/BTNBx/xBattery-Pilot@main/dist/xbattery-pilot-card.js`, or
    - copy the file to `config/www/` and use `/local/xbattery-pilot-card.js`
-2. Add the card:
+2. Add the card. Every option can be changed in the visual editor (language, entities, history, summary, version, background), or in YAML:
 
 ```yaml
 type: custom:xbattery-pilot-card
@@ -110,6 +110,7 @@ type: custom:xbattery-pilot-card
 |---|---|---|
 | `prefix` | `sensor.xbattery_pilot_` | Entity prefix |
 | `entity` | — | Plan entity, if it was renamed (e.g. `sensor.my_plan`) |
+| `language` | auto | `en` or `pt` to override the Home Assistant language on this card |
 | `background` | theme | Card background (any CSS value, e.g. `linear-gradient(145deg, #0f1729, #1a1f3a)`). card-mod styles also work |
 | `show_story` | `true` | Plain-language summary of what the plan will do |
 | `show_version` | `true` | Show the installed version next to the title |

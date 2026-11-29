@@ -16,6 +16,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Card: installed version shown next to the title (`show_version`, default on).
 - Card: plain-language summary of what the plan will do tonight and tomorrow (`show_story`, default on). The curtailed-solar warning is now part of it.
 - Card: tiles tinted with the colour of their line in the chart, with centred content.
+- Card: visual editor in the dashboard (language, plan and control entities, history hours, summary, version, background).
+- Card: `language` option to force English or Portuguese.
 - Plan attribute `capacity_wh`.
 
 ### Changed

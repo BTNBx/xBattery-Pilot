@@ -32,6 +32,15 @@ const BP_I18N = {
     lGrid: "Grid",
     lSocReal: "Actual SOC",
     range: "{a} to {b}",
+    dNone: "No charge",
+    dHold: "Hold {v}%",
+    dCharge: "Charge to {v}%",
+    rHold: "Safety reserve: holds the battery at {v}% during the window and runs the house on off-peak grid",
+    rMargin: "Safety charge: keeps {v} kWh of reserve above the minimum",
+    rAvoid: "Avoids {v} kWh of mid-peak/peak grid",
+    rCovered: "Solar and battery cover the load",
+    rOffpeak: "All the grid needed is off-peak, so charging does not pay off",
+    rSolar: "Charging does not pay off because forecast solar fills the battery",
     sNoCharge: "No grid charge tonight.",
     sArrive: "The battery reaches {t} at {v}%.",
     sCharge: "At {t} it starts charging from the grid to {v}% ({kwh} kWh) and should finish around {e}.",
@@ -84,6 +93,15 @@ const BP_I18N = {
     lGrid: "Rede",
     lSocReal: "SOC real",
     range: "{a} às {b}",
+    dNone: "Sem carga",
+    dHold: "Manter {v}%",
+    dCharge: "Carregar até {v}%",
+    rHold: "Reserva de segurança: segura a bateria em {v}% na janela e usa a rede em vazio",
+    rMargin: "Carga de segurança: mantém {v} kWh de reserva acima do mínimo",
+    rAvoid: "Evita {v} kWh de rede em cheias/ponta",
+    rCovered: "Solar e bateria cobrem o consumo",
+    rOffpeak: "A rede necessária é toda em vazio, por isso carregar não compensa",
+    rSolar: "Carregar não compensa porque o solar previsto enche a bateria",
     sNoCharge: "Esta noite não carrega da rede.",
     sArrive: "A bateria chega às {t} com {v}%.",
     sCharge: "Às {t} começa a carregar da rede até {v}% ({kwh} kWh) e deve acabar por volta das {e}.",
@@ -149,11 +167,17 @@ const PT = 18;
 const PB = 30;
 
 class XBatteryPilotCard extends HTMLElement {
+  static getConfigElement() {
+    return document.createElement("xbattery-pilot-card-editor");
+  }
+
   static getStubConfig() {
     return { prefix: "sensor.xbattery_pilot_" };
   }
 
   _lang() {
+    const forced = this._config?.language;
+    if (forced && forced !== "auto" && BP_I18N[forced]) return forced;
     const l = (this._hass?.locale?.language || this._hass?.language || "en").toLowerCase();
     return l.startsWith("pt") ? "pt" : "en";
   }
@@ -164,6 +188,8 @@ class XBatteryPilotCard extends HTMLElement {
   }
 
   _locale() {
+    const forced = this._config?.language;
+    if (forced && forced !== "auto") return forced === "pt" ? "pt-PT" : forced;
     return this._hass?.locale?.language || this._hass?.language || "en";
   }
 
@@ -538,6 +564,30 @@ class XBatteryPilotCard extends HTMLElement {
     return out.join(" ");
   }
 
+  _decisionText(target, hold, fallback) {
+    if (!this._config.language || this._config.language === "auto") return fallback;
+    if (!target) return this._t("dNone");
+    return this._t(hold ? "dHold" : "dCharge", { v: Math.round(target) });
+  }
+
+  // Reason texts come from the integration in the Home Assistant language;
+  // when the card language is forced, known reasons are translated here.
+  _reasonText(reason) {
+    const txt = String(reason).replace(/\s*—\s*/g, ", ");
+    const lang = this._config.language;
+    if (!lang || lang === "auto") return txt;
+    const low = txt.toLowerCase();
+    const num = (txt.match(/[\d]+(?:[.,]\d+)?/) || [""])[0].replace(/[.,]/, lang === "pt" ? "," : ".");
+    let k = null;
+    if (/reserva de segurança|safety reserve/.test(low)) k = "rHold";
+    else if (/carga de segurança|safety charge/.test(low)) k = "rMargin";
+    else if (/^evita|^avoids/.test(low)) k = "rAvoid";
+    else if (/cobrem|cover the load/.test(low)) k = "rCovered";
+    else if (/solar previsto|forecast solar/.test(low)) k = "rSolar";
+    else if (/vazio|off-peak/.test(low)) k = "rOffpeak";
+    return k ? this._t(k, { v: num }) : txt;
+  }
+
   // The ha-card element is created once and kept, so card-mod styles and the
   // background stay applied; only its content is re-rendered.
   _body(style) {
@@ -740,8 +790,8 @@ class XBatteryPilotCard extends HTMLElement {
         <div class="head">
           <div>
             <div class="title">${this._esc(this._config.title)}${this._config.show_version === false ? "" : `<span class="ver">${this._esc(this._version())}</span>`}</div>
-            <div class="decision" style="color:${decColor}"><ha-icon icon="${decIcon}"></ha-icon>${this._esc(plan.state)}</div>
-            ${a.reason ? `<div class="reason">${this._esc(String(a.reason).replace(/\s*—\s*/g, ", "))}</div>` : ""}
+            <div class="decision" style="color:${decColor}"><ha-icon icon="${decIcon}"></ha-icon>${this._esc(this._decisionText(target, hold, plan.state))}</div>
+            ${a.reason ? `<div class="reason">${this._esc(this._reasonText(a.reason))}</div>` : ""}
             <div class="sub">${winTxt}</div>
           </div>
           <div class="side">
@@ -768,6 +818,114 @@ class XBatteryPilotCard extends HTMLElement {
   }
 }
 
+// Visual editor shown in the dashboard card editor.
+const BP_EDITOR_LABELS = {
+  en: {
+    title: "Title",
+    entity: "Plan entity (leave empty to find it automatically)",
+    control_entity: "Inverter control automation",
+    language: "Language",
+    history_hours: "Hours of actual SOC before now (0 = off)",
+    show_story: "Show the plain-language summary",
+    show_version: "Show the version next to the title",
+    background: "Background (CSS, e.g. #0f1729 or a gradient)",
+    auto: "Automatic (Home Assistant language)",
+  },
+  pt: {
+    title: "Título",
+    entity: "Entidade do plano (vazio para a encontrar sozinho)",
+    control_entity: "Automação que controla o inversor",
+    language: "Língua",
+    history_hours: "Horas de SOC real antes de agora (0 = desligado)",
+    show_story: "Mostrar o resumo em texto",
+    show_version: "Mostrar a versão ao lado do título",
+    background: "Fundo (CSS, ex.: #0f1729 ou um gradiente)",
+    auto: "Automática (língua do Home Assistant)",
+  },
+};
+
+class XBatteryPilotCardEditor extends HTMLElement {
+  setConfig(config) {
+    this._config = { ...config };
+    this._render();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    if (this._form) this._form.hass = hass;
+    else this._render();
+  }
+
+  _labels() {
+    const l = (this._hass?.locale?.language || this._hass?.language || "en").toLowerCase();
+    return l.startsWith("pt") ? BP_EDITOR_LABELS.pt : BP_EDITOR_LABELS.en;
+  }
+
+  _schema() {
+    const L = this._labels();
+    return [
+      { name: "title", selector: { text: {} } },
+      {
+        name: "language",
+        selector: {
+          select: {
+            mode: "dropdown",
+            options: [
+              { value: "auto", label: L.auto },
+              { value: "en", label: "English" },
+              { value: "pt", label: "Português" },
+            ],
+          },
+        },
+      },
+      { name: "entity", selector: { entity: { domain: "sensor", integration: "xbattery_pilot" } } },
+      { name: "control_entity", selector: { entity: { domain: "automation" } } },
+      { name: "history_hours", selector: { number: { min: 0, max: 24, step: 1, mode: "slider" } } },
+      {
+        type: "grid",
+        name: "",
+        schema: [
+          { name: "show_story", selector: { boolean: {} } },
+          { name: "show_version", selector: { boolean: {} } },
+        ],
+      },
+      { name: "background", selector: { text: {} } },
+    ];
+  }
+
+  _render() {
+    if (!this._hass || !this._config) return;
+    if (!this._form) {
+      this._form = document.createElement("ha-form");
+      this._form.computeLabel = (s) => this._labels()[s.name] ?? s.name;
+      this._form.addEventListener("value-changed", (ev) => {
+        const cfg = { ...this._config, ...ev.detail.value };
+        for (const k of Object.keys(cfg)) {
+          if (cfg[k] === "" || cfg[k] === null || cfg[k] === undefined) delete cfg[k];
+        }
+        if (cfg.language === "auto") delete cfg.language;
+        this._config = cfg;
+        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: cfg }, bubbles: true, composed: true }));
+      });
+      this.appendChild(this._form);
+    }
+    this._form.hass = this._hass;
+    this._form.schema = this._schema();
+    this._form.data = {
+      title: "xBattery Pilot",
+      language: "auto",
+      history_hours: 6,
+      show_story: true,
+      show_version: true,
+      ...this._config,
+    };
+  }
+}
+
+if (!customElements.get("xbattery-pilot-card-editor")) {
+  customElements.define("xbattery-pilot-card-editor", XBatteryPilotCardEditor);
+}
+
 if (!customElements.get("xbattery-pilot-card")) {
   customElements.define("xbattery-pilot-card", XBatteryPilotCard);
   window.customCards = window.customCards || [];
@@ -775,7 +933,7 @@ if (!customElements.get("xbattery-pilot-card")) {
     type: "xbattery-pilot-card",
     name: "xBattery Pilot",
     description: "Overnight battery charge plan (xBattery Pilot)",
-    preview: false,
+    preview: true,
   });
   console.info(
     `%c xBattery Pilot CARD %c v${BP_VERSION} `,
