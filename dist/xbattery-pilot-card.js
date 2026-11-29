@@ -577,6 +577,43 @@ class XBatteryPilotCard extends HTMLElement {
     return out.join(" ");
   }
 
+  _decisionText(target, hold, fallback) {
+    if (!this._config.language || this._config.language === "auto") return fallback;
+    if (!target) return this._t("dNone");
+    return this._t(hold ? "dHold" : "dCharge", { v: Math.round(target) });
+  }
+
+  // Reason texts come from the integration in the Home Assistant language;
+  // when the card language is forced, known reasons are translated here.
+  _reasonText(reason) {
+    const txt = String(reason).replace(/\s*—\s*/g, ", ");
+    const lang = this._config.language;
+    if (!lang || lang === "auto") return txt;
+    const low = txt.toLowerCase();
+    const num = (txt.match(/[\d]+(?:[.,]\d+)?/) || [""])[0].replace(/[.,]/, lang === "pt" ? "," : ".");
+    let k = null;
+    if (/reserva de segurança|safety reserve/.test(low)) k = "rHold";
+    else if (/carga de segurança|safety charge/.test(low)) k = "rMargin";
+    else if (/^evita|^avoids/.test(low)) k = "rAvoid";
+    else if (/cobrem|cover the load/.test(low)) k = "rCovered";
+    else if (/solar previsto|forecast solar/.test(low)) k = "rSolar";
+    else if (/vazio|off-peak/.test(low)) k = "rOffpeak";
+    return k ? this._t(k, { v: num }) : txt;
+  }
+
+  // The ha-card element is created once and kept, so card-mod styles and the
+  // background stay applied; only its content is re-rendered.
+  _body(style) {
+    let card = this.shadowRoot.querySelector("ha-card");
+    if (!card) {
+      this.shadowRoot.innerHTML = `${style}<ha-card><div id="bp"></div></ha-card>`;
+      card = this.shadowRoot.querySelector("ha-card");
+    }
+    const bg = this._config.background;
+    card.style.background = bg ? bg : "";
+    return card.querySelector("#bp");
+  }
+
   _legend() {
     return `
       <div class="row">
