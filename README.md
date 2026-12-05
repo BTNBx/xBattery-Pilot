@@ -114,6 +114,7 @@ type: custom:xbattery-pilot-card
 | `entity` | | Plan entity, if it was renamed (e.g. `sensor.my_plan`) |
 | `language` | auto | `en` or `pt` to override the Home Assistant language on this card |
 | `background` | theme | Card background (any CSS value, e.g. `linear-gradient(145deg, #0f1729, #1a1f3a)`). card-mod styles also work |
+| `compact` | `false` | Compact mode: hides the tiles and the accuracy history |
 | `show_story` | `true` | Plain-language summary of what the plan will do |
 | `show_version` | `true` | Show the installed version next to the title |
 | `history_hours` | `6` | Hours of actual SOC drawn before "now", next to the plan (0 = off) |
@@ -123,11 +124,13 @@ type: custom:xbattery-pilot-card
 
 What the card shows, from top to bottom:
 
-- **Header:** title with the installed version, the decision (*Charge to X%*, *Hold X%* or *No charge*) with its own icon and colour, the reason, the charge window and the current battery SOC.
+- **Header:** title with the installed version, the decision (*Charge to X%*, *Hold X%* or *No charge*) with its own icon and colour, a padlock when the target is locked for the window, the reason, the charge window and the current battery SOC.
+- **Charge progress:** during the window, a bar from the current SOC to the target with the expected end time.
 - **Tiles:** grid forecast, cost, SOC at the start of the window, solar forecast, load forecast and minimum SOC. Each tile is tinted with the colour of its line in the chart (grid red, solar green, load blue, SOC violet, cost amber).
 - **Summary:** a short plain-language text with what will happen, in time order (e.g. *"No grid charge tonight. The battery reaches 04:00 at 38%. With 7.5 kWh of solar the battery climbs to 66% around 15:30..."*).
 - **Chart:** the actual SOC of the last hours on the left of "now", then the half-hourly plan with solar, load, grid bars, planned SOC, the charge window, the minimum SOC line, the safety-margin reserve band and the tariff strip below. Drag across it to see the values of each half hour.
-- **Footer:** yesterday's forecast accuracy, last update and the control status.
+- **Forecast accuracy:** yesterday's error in plain words (e.g. *solar 39% below the real value*), the automatic solar correction factor, and small bars with the solar and load error of the last 7 days.
+- **Footer:** last update and the control status.
 
 ## Inverter control (Deye / Solarman)
 
