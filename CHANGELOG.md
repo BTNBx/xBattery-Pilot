@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-## [0.3.3] - 2026-12-05
+## [0.4.0] - 2026-12-05
 
 ### Added
 - Automatic solar calibration: the day-ahead solar forecast is compared with the real production of the last 7 days and corrected (factor 0.7 to 1.3, at least 3 days). New plan attribute `pv_factor`.
