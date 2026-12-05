@@ -120,7 +120,6 @@ type: custom:xbattery-pilot-card
 | `control_entity` | | The automation that applies the plan to the inverter (e.g. the [example automation](#inverter-control-deye--solarman)); the footer then shows whether control is on and when it is charging or holding |
 | `title` | `xBattery Pilot` | Card title |
 
-<p align="center"><img src="docs/card.png" alt="xBattery Pilot card" width="420"></p>
 
 What the card shows, from top to bottom:
 
