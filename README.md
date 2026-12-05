@@ -4,7 +4,7 @@ A Home Assistant custom integration that plans the overnight grid charge of a ho
 
 It answers one question every night: **how far should the battery be charged from the grid in the cheap window so that tomorrow costs the least?**
 
-> **v0.3.** The integration calculates the plan and exposes it as sensors; it does not write to the inverter itself. To let the plan drive a Deye inverter, use the [example automation](#inverter-control-deye--solarman) below.
+> **v0.4.** The integration calculates the plan and exposes it as sensors; it does not write to the inverter itself. To let the plan drive a Deye inverter, use the [example automation](#inverter-control-deye--solarman) below.
 
 <p align="center"><img src="docs/card.png" alt="xBattery Pilot card" width="420"></p>
 
