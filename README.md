@@ -11,7 +11,9 @@ It answers one question every night: **how far should the battery be charged fro
 ## Features
 
 - **Consumption forecast** from Home Assistant long-term statistics of your load sensor (weighted average of the last 7 days and of the same weekday 7 and 14 days ago)
-- **Automatic load calibration:** compares real vs. forecast consumption over the last 7 days and corrects the forecast (factor clamped to 0.8–1.3)
+- **Automatic load calibration:** compares real vs. forecast consumption over the last 7 days and corrects the forecast (factor clamped to 0.8 to 1.3)
+- **Automatic solar calibration:** compares the day-ahead solar forecast with the real production over the last 7 days and corrects the forecast (factor clamped to 0.7 to 1.3, needs at least 3 days)
+- **Stable target during the charge window:** once the window opens the target is locked; it only rises if a new plan asks for at least 10 points more, and never drops
 - **Solar forecast** from Forecast.Solar, Solcast or Open-Meteo Solar Forecast (any integration that feeds the Energy dashboard)
 - **SOC simulation** in 30-minute steps with charge/discharge efficiency, minimum SOC and grid-charge power limits
 - **Cost optimisation:** picks the target SOC (5 % steps) that minimises the cost of grid energy across off-peak / mid-peak / peak periods, built for **zero-export** systems (surplus solar is curtailed, not sold)
@@ -49,7 +51,7 @@ All options are set in the UI and can be changed later under **Configure**.
 | House load sensor | `sensor.deye_load_l1_power` | House consumption (W), used for the forecast |
 | Daily solar production sensor | `sensor.deye_today_production` | Daily PV energy (kWh), used for accuracy tracking |
 | Solar forecast | | Your forecast integration |
-| Solar correction factor | `1.0` | Scales the solar forecast up or down |
+| Solar correction factor | `1.0` | Manual scale for the solar forecast, applied before the automatic calibration |
 | Battery capacity | `10240` Wh | Usable capacity |
 | Minimum SOC | `20` % | The battery is never planned below this |
 | Safety margin | `1.0` kWh | Extra reserve kept above the minimum SOC when choosing the charge target, to absorb forecast errors (0 = off) |
@@ -73,7 +75,7 @@ Other schedules can be set by editing `tariff.py`.
 
 | Entity | Description |
 |---|---|
-| `sensor.xbattery_pilot_plan` | Decision (`Charge to X%` / `Hold X%` / `No charge`). Attributes: reason, charge window, load factor, minimum SOC, safety margin, all plan figures and the half-hourly plan (`slots`) |
+| `sensor.xbattery_pilot_plan` | Decision (`Charge to X%` / `Hold X%` / `No charge`). Attributes: reason, charge window, load factor, solar factor (`pv_factor`), target lock (`target_locked`), charge power, minimum SOC, safety margin, all plan figures and the half-hourly plan (`slots`) |
 | `sensor.xbattery_pilot_target_soc` | Target SOC (%), `0` when no charge is needed |
 | `sensor.xbattery_pilot_grid_charge` | Energy charged from the grid (kWh) |
 | `sensor.xbattery_pilot_grid_forecast` | Total grid energy forecast for the next 24 h (kWh) |
@@ -132,10 +134,10 @@ What the card shows, from top to bottom:
 
 The integration only plans. This automation applies the plan to a Deye inverter through the Solarman integration, using the six time-of-use programmes:
 
-- **Inside the charge window with a target above 0:** every programme gets the target SOC with grid charging (`Grid`), grid charge current 40 A (about 2 kW, match it to *Grid charge power*) and battery grid charging on. With **Hold X%** the battery is simply kept at the target.
+- **Inside the charge window with a target above 0:** every programme gets the target SOC with grid charging (`Grid`), grid charge current calculated from *Grid charge power* and the battery voltage and battery grid charging on. With **Hold X%** the battery is simply kept at the target.
 - **Anything else:** every programme goes back to the inverter's low SOC with charging `Disabled`, and battery grid charging off.
 
-It checks every 2 minutes and only writes what differs, so a write the inverter missed is retried. Adjust the entity IDs to your Solarman setup and turn off any other automation that writes the same programmes.
+It checks every 2 minutes and only writes what differs, so a write the inverter missed is retried. While the plan sensor is unavailable (for example during a restart) it does nothing, so the inverter keeps its settings. Adjust the entity IDs to your Solarman setup and turn off any other automation that writes the same programmes.
 
 The automation is in [docs/deye-automation.yaml](docs/deye-automation.yaml). Paste it in **Settings → Automations → Create → ⋮ → Edit in YAML**.
 
@@ -144,10 +146,11 @@ The automation is in [docs/deye-automation.yaml](docs/deye-automation.yaml). Pas
 ## How it works
 
 1. Reads up to 22 days of hourly load statistics and builds an hourly consumption forecast, corrected by the calibration factor.
-2. Reads the hourly solar forecast.
+2. Reads the hourly solar forecast and corrects it with the automatic solar factor.
 3. Simulates the battery from now until the window after next, for every target SOC from the minimum to 100 %.
 4. Keeps the cheapest plan while respecting the safety margin; leftover battery energy at the end is credited so the planner does not drain the battery just to look cheaper.
-5. If the battery is already above the chosen target, the plan is **Hold X%**: the battery is kept there during the window and the house runs on off-peak grid.
+5. Inside the charge window the target is locked (it can only rise by 10 points or more).
+6. If the battery is already above the chosen target, the plan is **Hold X%**: the battery is kept there during the window and the house runs on off-peak grid.
 
 ## Roadmap
 

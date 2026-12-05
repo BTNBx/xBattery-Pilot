@@ -16,6 +16,11 @@ from homeassistant.loader import async_get_integration
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    PV_CALIBRATION_DAYS,
+    PV_CALIBRATION_MIN_DAYS,
+    PV_FACTOR_MAX,
+    PV_FACTOR_MIN,
+    TARGET_LOCK_STEP,
     CONF_CAPACITY,
     CONF_CHARGE_END,
     CONF_CHARGE_POWER,
@@ -197,6 +202,7 @@ class XBatteryPilotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}.previsoes"
         )
         self._pred: dict[str, dict[str, float]] | None = None
+        self._lock: dict[str, Any] | None = None
 
     @property
     def cfg(self) -> dict[str, Any]:
@@ -282,6 +288,41 @@ class XBatteryPilotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return None
         return sum(max(float(r.get("change") or 0), 0.0) for r in rows)
 
+    def _save(self) -> None:
+        self._store.async_delay_save(lambda: {"pred": self._pred, "lock": self._lock}, 60)
+
+    async def _pv_factor(self, cfg: dict[str, Any], today: date) -> float:
+        """Automatic solar correction: actual / forecast over the last complete days.
+
+        Uses the stored day-ahead forecasts (with the manual correction factor only),
+        so the automatic factor never feeds back into itself.
+        """
+        if not self._pred:
+            return 1.0
+        pred_sum = real_sum = 0.0
+        days = 0
+        changed = False
+        for i in range(1, PV_CALIBRATION_DAYS + 1):
+            d = today - timedelta(days=i)
+            entry = self._pred.get(d.isoformat())
+            if not entry or not entry.get("pv"):
+                continue
+            if "pv_real" not in entry:
+                real = await self._pv_actual_kwh(cfg, d)
+                if real is None:
+                    continue
+                entry["pv_real"] = round(real, 3)
+                changed = True
+            if entry["pv"] > 0.2 and entry["pv_real"] > 0.2:
+                pred_sum += entry["pv"]
+                real_sum += entry["pv_real"]
+                days += 1
+        if changed:
+            self._save()
+        if days < PV_CALIBRATION_MIN_DAYS or pred_sum <= 0:
+            return 1.0
+        return min(max(real_sum / pred_sum, PV_FACTOR_MIN), PV_FACTOR_MAX)
+
     async def _track_accuracy(
         self,
         cfg: dict[str, Any],
@@ -295,6 +336,7 @@ class XBatteryPilotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if self._pred is None:
             data = await self._store.async_load()
             self._pred = (data or {}).get("pred", {})
+            self._lock = (data or {}).get("lock")
 
         tomorrow = today + timedelta(days=1)
         pv_day = sum(v for (d, _), v in pv.items() if d == tomorrow) * scaling
@@ -306,7 +348,7 @@ class XBatteryPilotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             }
         oldest = today - timedelta(days=HISTORY_DAYS)
         self._pred = {k: v for k, v in self._pred.items() if date.fromisoformat(k) >= oldest}
-        self._store.async_delay_save(lambda: {"pred": self._pred}, 60)
+        self._save()
 
         yesterday = today - timedelta(days=1)
         pred_y = self._pred.get(yesterday.isoformat())
@@ -339,6 +381,11 @@ class XBatteryPilotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         }
         scaling = float(cfg[CONF_PV_SCALING])
         load_factor = _load_factor(load_hist, now.date())
+        if self._pred is None:
+            data = await self._store.async_load()
+            self._pred = (data or {}).get("pred", {})
+            self._lock = (data or {}).get("lock")
+        pv_factor = await self._pv_factor(cfg, now.date())
 
         slots: list[Slot] = []
         t = now.replace(minute=(now.minute // 30) * 30, second=0, microsecond=0)
@@ -350,7 +397,7 @@ class XBatteryPilotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     Slot(
                         start=t,
                         hours=hours,
-                        pv_wh=pv.get((t.date(), t.hour), 0.0) * hours * scaling,
+                        pv_wh=pv.get((t.date(), t.hour), 0.0) * hours * scaling * pv_factor,
                         load_wh=_forecast_load(load_hist, t) * load_factor * hours,
                         price=prices[period_at(t)],
                         in_window=ws <= t < we,
@@ -374,6 +421,21 @@ class XBatteryPilotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             TARGET_STEP,
             margin_wh=margin_kwh * 1000,
         )
+        # Lock the target during the charge window so the inverter is not rewritten
+        # every 15 minutes; it only rises when a new plan asks for clearly more.
+        in_window = ws <= now < we
+        if in_window:
+            lock = self._lock if self._lock and self._lock.get("ws") == ws.isoformat() else None
+            if lock is None or best.target_soc >= lock["target"] + TARGET_LOCK_STEP:
+                self._lock = {"ws": ws.isoformat(), "target": best.target_soc}
+                self._save()
+            elif best.target_soc != lock["target"]:
+                best = simulate(
+                    slots, soc_pct / 100 * bat.capacity_wh, bat, lock["target"], prices[VAZIO], keep_rows=True
+                )
+        elif self._lock is not None:
+            self._lock = None
+            self._save()
         cap = bat.capacity_wh
         base = simulate(
             slots, soc_pct / 100 * bat.capacity_wh, bat, 0, prices[VAZIO], keep_rows=True
@@ -403,6 +465,9 @@ class XBatteryPilotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "pv_forecast": round(sum(s.pv_wh for s in plan_slots) / 1000, 2),
             "load_forecast": round(sum(s.load_wh for s in plan_slots) / 1000, 2),
             "load_factor": round(load_factor, 3),
+            "pv_factor": round(pv_factor, 3),
+            "target_locked": bool(in_window and self._lock),
+            "charge_power_w": float(cfg[CONF_CHARGE_POWER]),
             "soc_window_start": pct(best.soc_window_start_wh),
             "soc_min": pct(best.soc_min_wh),
             "curtailed": round(best.curtailed_wh / 1000, 2),

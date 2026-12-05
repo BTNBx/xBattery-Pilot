@@ -45,3 +45,11 @@ LOAD_FACTOR_MAX = 1.3
 CALIBRATION_DAYS = 7
 STORAGE_VERSION = 1
 HISTORY_DAYS = 14
+# Automatic solar calibration: actual / forecast over the last days
+PV_CALIBRATION_DAYS = 7
+PV_CALIBRATION_MIN_DAYS = 3
+PV_FACTOR_MIN = 0.7
+PV_FACTOR_MAX = 1.3
+# During the charge window the target is locked; it only rises if a new plan
+# asks for at least this many percentage points more
+TARGET_LOCK_STEP = 10
