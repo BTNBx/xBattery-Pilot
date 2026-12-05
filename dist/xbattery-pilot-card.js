@@ -1,4 +1,4 @@
-const BP_VERSION = "0.4.0";
+const BP_VERSION = "0.4.1";
 
 // Plan entity: English ID (new installs) or Portuguese ID (installs before 0.3.0).
 const BP_PLAN_IDS = ["plan", "plano"];

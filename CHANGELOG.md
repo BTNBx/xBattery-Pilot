@@ -6,16 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-05
+
+### Added
+- Card: padlock next to the decision when the target is locked for the window.
+- Card: charge progress bar during the window (current SOC, target and expected end time).
+- Card: forecast accuracy in plain words (e.g. *solar 39% below the real value*) with the automatic solar factor, and bars with the solar and load error of the last 7 days.
+- Card: `compact` option (also in the visual editor) that hides the tiles and the accuracy history.
+
 ## [0.4.0] - 2026-12-05
 
 ### Added
 - Automatic solar calibration: the day-ahead solar forecast is compared with the real production of the last 7 days and corrected (factor 0.7 to 1.3, at least 3 days). New plan attribute `pv_factor`.
 - Target lock during the charge window: the target no longer changes every 15 minutes; it only rises when a new plan asks for at least 10 points more. New plan attribute `target_locked`.
 - Plan attribute `charge_power_w`.
-- Card: padlock next to the decision when the target is locked for the window.
-- Card: charge progress bar during the window (current SOC, target and expected end time).
-- Card: forecast accuracy in plain words (e.g. *solar 39% below the real value*) with the automatic solar factor, and bars with the solar and load error of the last 7 days.
-- Card: `compact` option (also in the visual editor) that hides the tiles and the accuracy history.
 
 ### Changed
 - Example Deye automation: does nothing while the plan is unavailable, and sets the grid charge current from the configured charge power and the battery voltage instead of a fixed 40 A.
@@ -125,7 +129,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Sensors for the plan, target SOC, grid charge, forecast cost and savings, solar and consumption forecast, minimum SOC and curtailed solar.
 - Lovelace card `custom:xbattery-pilot-card`.
 
-[Unreleased]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.3.2...v0.4.0
 [0.3.2]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.3.0...v0.3.1
