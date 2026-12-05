@@ -39,6 +39,7 @@ It answers one question every night: **how far should the battery be charged fro
 
 ### Manual
 
+
 Copy `custom_components/xbattery_pilot` into your `config/custom_components/` folder and restart Home Assistant.
 
 ## Configuration
