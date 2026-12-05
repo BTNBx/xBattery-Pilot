@@ -8,6 +8,8 @@ It answers one question every night: **how far should the battery be charged fro
 >
 > Available in **English** and **Portuguese** (follows the Home Assistant language).
 
+<p align="center"><img src="docs/card.png" alt="xBattery Pilot card" width="420"></p>
+
 ## Features
 
 - **Consumption forecast** from Home Assistant long-term statistics of your load sensor (weighted average of the last 7 days and of the same weekday 7 and 14 days ago)
