@@ -117,7 +117,7 @@ type: custom:xbattery-pilot-card
 | `compact` | `false` | Compact mode: banner and footer only |
 | `show_why` | `true` | Show the *Why* section |
 | `show_timeline` | `true` | Show the *What happens next* section |
-| `show_chart` | `true` | Show the *Chart* section (closed by default) |
+| `show_chart` | `false` | Show the *Chart* section |
 | `show_version` | `true` | Show the installed version next to the title |
 | `history_hours` | `6` | Chart: hours of actual SOC drawn before "now", next to the plan (0 = off) |
 | `control_entity` | | The automation that applies the plan to the inverter (e.g. the [example automation](#inverter-control-deye--solarman)); the footer then shows whether control is on and when it is charging or holding |

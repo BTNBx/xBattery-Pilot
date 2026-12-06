@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.5.3]
+
+### Changed
+- The chart is now off by default, so a new card looks like the approved design (Why, What happens next, footer). Turn it on with `show_chart: true`.
+
 ## [0.5.2]
 
 ### Changed

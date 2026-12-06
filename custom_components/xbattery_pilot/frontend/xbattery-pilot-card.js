@@ -1,4 +1,4 @@
-const BP_VERSION = "0.5.2";
+const BP_VERSION = "0.5.3";
 
 // Sora font, served by the integration (SIL Open Font License).
 (() => {
@@ -1014,8 +1014,8 @@ class XBatteryPilotCard extends HTMLElement {
         : "";
       body += `<div class="sec">${head("next", this._t("secNext"))}${list}</div>`;
     }
-    const chartOpen = !compact && this._config.show_chart !== false && rows.length && sec.chart;
-    if (!compact && this._config.show_chart !== false && rows.length) {
+    const chartOpen = !compact && this._config.show_chart === true && rows.length && sec.chart;
+    if (!compact && this._config.show_chart === true && rows.length) {
       body += `<div class="sec">${head("chart", this._t("secChart"))}${chartOpen ? `${this._chart(rows, a, target, hold)}<div class="info"></div>` : ""}</div>`;
     }
     if (!rows.length) body += `<div class="err">${this._t("noPlan")}</div>`;
@@ -1063,7 +1063,7 @@ const BP_EDITOR_LABELS = {
     history_hours: "Chart: hours of actual SOC before now (0 = off)",
     show_why: "Show why",
     show_timeline: "Show what happens next",
-    show_chart: "Show the chart (opens with a tap)",
+    show_chart: "Show the chart",
     show_version: "Show the version next to the title",
     compact: "Compact mode (banner only)",
     background: "Background (CSS, e.g. #0f1729 or a gradient)",
@@ -1077,7 +1077,7 @@ const BP_EDITOR_LABELS = {
     history_hours: "Gráfico: horas de SOC real antes de agora (0 = desligado)",
     show_why: "Mostrar o porquê",
     show_timeline: "Mostrar o que vai acontecer",
-    show_chart: "Mostrar o gráfico (abre com um toque)",
+    show_chart: "Mostrar o gráfico",
     show_version: "Mostrar a versão ao lado do título",
     compact: "Modo compacto (só o banner)",
     background: "Fundo (CSS, ex.: #0f1729 ou um gradiente)",
@@ -1161,7 +1161,7 @@ class XBatteryPilotCardEditor extends HTMLElement {
       history_hours: 6,
       show_why: true,
       show_timeline: true,
-      show_chart: true,
+      show_chart: false,
       show_version: true,
       ...this._config,
     };
