@@ -1,4 +1,4 @@
-const BP_VERSION = "0.5.0";
+const BP_VERSION = "0.5.1";
 
 // Plan entity: English ID (new installs) or Portuguese ID (installs before 0.3.0).
 const BP_PLAN_IDS = ["plan", "plano"];
@@ -965,7 +965,7 @@ class XBatteryPilotCard extends HTMLElement {
         : peakKwh >= 0.05
           ? this._t("costPeak", { c: this._n(cost, 2), p: this._n(peakKwh, 1) })
           : this._t("costAllOff", { c: this._n(cost, 2) });
-    const lock = a.target_locked && inWindow ? `<ha-icon icon="mdi:lock" title="${this._esc(this._t("locked"))}"></ha-icon>` : "";
+    const lock = a.target_locked && inWindow && (charging || hold) ? `<ha-icon icon="mdi:lock" title="${this._esc(this._t("locked"))}"></ha-icon>` : "";
     const ver = this._config.show_version === false ? "" : `<span class="ver">${this._esc(this._version())}</span>`;
     const banner = `<div class="banner ${hold ? "hold" : charging ? "charge" : "idle"}">
         <div class="bl">
@@ -981,7 +981,7 @@ class XBatteryPilotCard extends HTMLElement {
     const head = (key, label) =>
       `<button class="sh" data-sec="${key}" aria-expanded="${sec[key] ? "true" : "false"}"><span>${this._esc(label)}</span><ha-icon icon="mdi:chevron-down"></ha-icon></button>`;
     let body = "";
-    if (!compact && this._config.show_why !== false && this._config.show_story !== false) {
+    if (!compact && (this._config.show_why ?? this._config.show_story) !== false) {
       const list = sec.why
         ? this._reasons(rows, a)
             .map((w, i) => `<div class="why"><span class="num" style="--c:${w.col}">${i + 1}</span><span>${this._esc(w.txt)}</span></div>`)

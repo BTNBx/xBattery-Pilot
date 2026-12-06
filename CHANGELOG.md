@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.5.1]
+
+### Fixed
+- The Why section was hidden on cards that still had the old `show_story: false` option. The new `show_why` option now takes priority.
+- The lock icon no longer shows when the plan is no charge.
+
 ## [0.5.0] - 2026-12-06
 
 ### Changed
