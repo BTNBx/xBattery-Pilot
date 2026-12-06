@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-06
+
+### Changed
+- Clearer reason texts, e.g. *"The energy still needed comes from the grid at off-peak price, so charging the battery does not pay off"* instead of *"All the grid needed is off-peak"*.
+
 ## [0.4.2] - 2026-12-06
 
 ### Added
@@ -137,7 +142,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Sensors for the plan, target SOC, grid charge, forecast cost and savings, solar and consumption forecast, minimum SOC and curtailed solar.
 - Lovelace card `custom:xbattery-pilot-card`.
 
-[Unreleased]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.4.2...HEAD
+[Unreleased]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.4.3...HEAD
+[0.4.3]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.3.2...v0.4.0

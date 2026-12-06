@@ -1,4 +1,4 @@
-const BP_VERSION = "0.4.2";
+const BP_VERSION = "0.4.3";
 
 // Plan entity: English ID (new installs) or Portuguese ID (installs before 0.3.0).
 const BP_PLAN_IDS = ["plan", "plano"];
@@ -47,10 +47,10 @@ const BP_I18N = {
     dCharge: "Charge to {v}%",
     rHold: "Safety reserve: holds the battery at {v}% during the window and runs the house on off-peak grid",
     rMargin: "Safety charge: keeps {v} kWh of reserve above the minimum",
-    rAvoid: "Avoids {v} kWh of mid-peak/peak grid",
-    rCovered: "Solar and battery cover the load",
-    rOffpeak: "All the grid needed is off-peak, so charging does not pay off",
-    rSolar: "Charging does not pay off because forecast solar fills the battery",
+    rAvoid: "Avoids buying {v} kWh from the grid at mid-peak and peak price",
+    rCovered: "Solar and battery are enough for the house",
+    rOffpeak: "The energy still needed comes from the grid at off-peak price, so charging the battery does not pay off",
+    rSolar: "Charging does not pay off because the solar forecast fills the battery",
     sNoCharge: "No grid charge tonight.",
     sArrive: "The battery reaches {t} at {v}%.",
     sCharge: "At {t} it starts charging from the grid to {v}% ({kwh} kWh) and should finish around {e}.",
@@ -118,10 +118,10 @@ const BP_I18N = {
     dCharge: "Carregar até {v}%",
     rHold: "Reserva de segurança: segura a bateria em {v}% na janela e usa a rede em vazio",
     rMargin: "Carga de segurança: mantém {v} kWh de reserva acima do mínimo",
-    rAvoid: "Evita {v} kWh de rede em cheias/ponta",
-    rCovered: "Solar e bateria cobrem o consumo",
-    rOffpeak: "A rede necessária é toda em vazio, por isso carregar não compensa",
-    rSolar: "Carregar não compensa porque o solar previsto enche a bateria",
+    rAvoid: "Evita comprar {v} kWh à rede em cheias e ponta",
+    rCovered: "O solar e a bateria chegam para a casa",
+    rOffpeak: "A energia que falta vem toda da rede a preço de vazio, por isso não compensa carregar a bateria",
+    rSolar: "Não compensa carregar porque o sol previsto enche a bateria",
     sNoCharge: "Esta noite não carrega da rede.",
     sArrive: "A bateria chega às {t} com {v}%.",
     sCharge: "Às {t} começa a carregar da rede até {v}% ({kwh} kWh) e deve acabar por volta das {e}.",
@@ -621,8 +621,8 @@ class XBatteryPilotCard extends HTMLElement {
     if (/reserva de segurança|safety reserve/.test(low)) k = "rHold";
     else if (/carga de segurança|safety charge/.test(low)) k = "rMargin";
     else if (/^evita|^avoids/.test(low)) k = "rAvoid";
-    else if (/cobrem|cover the load/.test(low)) k = "rCovered";
-    else if (/solar previsto|forecast solar/.test(low)) k = "rSolar";
+    else if (/cobrem|chegam para a casa|cover the load|enough for the house/.test(low)) k = "rCovered";
+    else if (/solar previsto|sol previsto|forecast solar|solar forecast/.test(low)) k = "rSolar";
     else if (/vazio|off-peak/.test(low)) k = "rOffpeak";
     return k ? this._t(k, { v: num }) : txt;
   }
