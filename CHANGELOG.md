@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.5.6]
+
+### Changed
+- The banner uses the purple design colours for every decision (charge, hold, no charge).
+- What happens next shows more on nights without charging: using the grid now, sun starts charging, solar peak and when the battery reaches the minimum again.
+
 ## [0.5.5]
 
 ### Fixed

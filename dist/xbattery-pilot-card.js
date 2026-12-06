@@ -1,4 +1,4 @@
-const BP_VERSION = "0.5.5";
+const BP_VERSION = "0.5.6";
 
 // Sora font, served by the integration (SIL Open Font License).
 (() => {
@@ -59,6 +59,8 @@ const BP_I18N = {
     ringTarget: "target {v}%",
     ringMin: "min {v}%",
     evChargingNow: "Charging now",
+    evGridNow: "Using the grid now",
+    evSolarStart: "Sun starts charging",
     evChargeStart: "Starts charging",
     evTarget: "Reaches the target",
     evHold: "Holds the battery at {v}%",
@@ -159,6 +161,8 @@ const BP_I18N = {
     ringTarget: "alvo {v}%",
     ringMin: "mín {v}%",
     evChargingNow: "A carregar agora",
+    evGridNow: "A usar a rede agora",
+    evSolarStart: "O sol começa a carregar",
     evChargeStart: "Começa a carregar",
     evTarget: "Chega ao alvo",
     evHold: "Segura a bateria nos {v}%",
@@ -757,18 +761,26 @@ class XBatteryPilotCard extends HTMLElement {
     } else if (hold && ws !== null) {
       const t = inWindow ? nowT : ws;
       ev.push({ at: t, t: this._time(new Date(t).toISOString()), txt: this._t("evHold", { v: Math.round(target) }), soc: `${Math.round(target)}%`, col: colAt(iAt(t)), now: inWindow });
+    } else if (inWindow && socN !== null && !isNaN(socN)) {
+      ev.push({ at: nowT, t: this._time(new Date(nowT).toISOString()), txt: this._t("evGridNow"), soc: `${this._n(socN, 0)}%`, col: colAt(0), now: true });
     } else if (ws !== null && !inWindow) {
       const sw = this._a("soc_window_start");
       ev.push({ at: ws, t: this._time(a.window_start), txt: this._t("evNoCharge"), soc: sw === null || sw === undefined ? "" : `${this._n(sw, 0)}%`, col: colAt(iAt(ws)) });
     }
     // solar peak: highest SOC while the sun is up, after the window
     const sunny = rows.map((r, i) => [r, i]).filter(([r]) => r.pv > 25 && (we === null || ts(r) >= we));
+    let peakI = 0;
+    const startI = rows.findIndex((r, i) => i > 0 && r.pv > r.load && r.soc > rows[i - 1].soc + 0.3 && (we === null || ts(r) >= we));
+    if (startI > 0) {
+      ev.push({ at: ts(rows[startI]), t: this._time(rows[startI].t), txt: this._t("evSolarStart"), soc: `${this._n(rows[startI - 1].soc, 0)}%`, col: colAt(startI) });
+    }
     if (sunny.length && Number(this._a("pv_forecast") || 0) >= 0.5) {
       const first = sunny[0][1];
       const last = Math.min(rows.length - 1, sunny[sunny.length - 1][1] + 2);
       let hi = first;
       for (let i = first; i <= last; i++) if (rows[i].soc > rows[hi].soc + 0.01) hi = i;
       if (rows[hi].soc > rows[first].soc + 1) {
+        peakI = hi;
         ev.push({ at: ts(rows[hi]), t: this._time(rows[hi].t), txt: this._t(rows[hi].soc >= 99 ? "evFull" : "evSolarPeak"), soc: `${this._n(rows[hi].soc, 0)}%`, col: colAt(hi) });
       }
     }
@@ -782,12 +794,10 @@ class XBatteryPilotCard extends HTMLElement {
       g /= 1000;
       ev.push({ at: ts(rows[p0]), t: this._time(rows[p0].t), txt: g < 0.05 ? this._t("evPeakBattery") : this._t("evPeakGrid", { v: this._n(g, 1) }), soc: `${this._n(rows[p0].soc, 0)}%`, col: "var(--bp-ponta)" });
     }
-    // lowest point
-    let lo = 0;
-    rows.forEach((r, i) => {
-      if (r.soc < rows[lo].soc - 0.01) lo = i;
-    });
-    if (lo > 0) {
+    // lowest point (after the solar peak, if there is one)
+    let lo = peakI;
+    for (let i = peakI; i < rows.length; i++) if (rows[i].soc < rows[lo].soc - 0.01) lo = i;
+    if (lo > peakI) {
       ev.push({ at: ts(rows[lo]), t: this._time(rows[lo].t), txt: this._t(rows[lo].soc <= minSoc + 0.5 ? "evMin" : "evLow"), soc: `${this._n(rows[lo].soc, 0)}%`, col: colAt(lo) });
     }
     ev.sort((x, y) => x.at - y.at);
@@ -888,8 +898,8 @@ class XBatteryPilotCard extends HTMLElement {
         ha-card button { font-family: inherit; }
         .banner { padding: 14px 14px 14px 18px; color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
         .banner.charge { background: linear-gradient(135deg, #5b3fd6 0%, #7c5cf0 55%, #9a7cff 100%); }
-        .banner.hold { background: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 55%, #60a5fa 100%); }
-        .banner.idle { background: linear-gradient(135deg, #0f766e 0%, #14968a 55%, #2bb5a5 100%); }
+        .banner.hold { background: linear-gradient(135deg, #5b3fd6 0%, #7c5cf0 55%, #9a7cff 100%); }
+        .banner.idle { background: linear-gradient(135deg, #5b3fd6 0%, #7c5cf0 55%, #9a7cff 100%); }
         .bl { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
         .kicker { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: .04em; opacity: .92; }
         .kicker ha-icon { --mdc-icon-size: 13px; }
@@ -898,9 +908,7 @@ class XBatteryPilotCard extends HTMLElement {
         .bsub { font-size: 12.5px; }
         .chips { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
         .chip { font-size: 12px; font-weight: 600; color: #2a1a7a; background: #fff; border-radius: 999px; padding: 3px 10px; }
-        .banner.hold .chip { color: #1e3a8a; }
-        .banner.idle .chip { color: #134e4a; }
-        .cost { font-size: 11.5px; opacity: .95; }
+                .cost { font-size: 11.5px; opacity: .95; }
         .ring { width: 100px; height: 92px; flex-shrink: 0; display: block; }
         .body { padding: 12px 18px 14px; display: flex; flex-direction: column; gap: 12px; }
         .sec { display: flex; flex-direction: column; gap: 8px; }
