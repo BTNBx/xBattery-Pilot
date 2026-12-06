@@ -1,4 +1,4 @@
-const BP_VERSION = "0.5.3";
+const BP_VERSION = "0.5.4";
 
 // Sora font, served by the integration (SIL Open Font License).
 (() => {
@@ -72,7 +72,8 @@ const BP_I18N = {
     whyLowSun: "Little sun: {pv} kWh for {load} kWh of load",
     whySun: "Sun: {pv} kWh for {load} kWh of load",
     whyHighSun: "Enough sun: {pv} kWh for {load} kWh of load",
-    whyPrice: "{p} at {hi} €/kWh, off-peak at {lo} €/kWh",
+    whyPriceponta: "Peak costs {hi} €/kWh, off-peak {lo}",
+    whyPricecheias: "Mid-peak costs {hi} €/kWh, off-peak {lo}",
     whyAllOff: "Off-peak price until the next window",
     accHead: "Yesterday's forecast",
     accSolar: "solar",
@@ -171,7 +172,8 @@ const BP_I18N = {
     whyLowSun: "Pouco sol: {pv} kWh para {load} kWh de consumo",
     whySun: "Sol: {pv} kWh para {load} kWh de consumo",
     whyHighSun: "Sol que chega: {pv} kWh para {load} kWh de consumo",
-    whyPrice: "{p} a {hi} €/kWh, vazio a {lo} €/kWh",
+    whyPriceponta: "A ponta custa {hi} €/kWh, o vazio {lo}",
+    whyPricecheias: "As cheias custam {hi} €/kWh, o vazio {lo}",
     whyAllOff: "Até à próxima janela é tudo preço de vazio",
     accHead: "Previsão de ontem",
     accSolar: "solar",
@@ -717,7 +719,7 @@ class XBatteryPilotCard extends HTMLElement {
       const hi = Math.max(...prices);
       if (hi > lo * 1.05) {
         const top = this._periods(rows).includes("ponta") ? "ponta" : "cheias";
-        out.push({ txt: this._t("whyPrice", { p: this._t(top), hi: this._n(hi, 3), lo: this._n(lo, 3) }), col: `var(--bp-${top})` });
+        out.push({ txt: this._t("whyPrice" + top, { hi: this._n(hi, 3), lo: this._n(lo, 3) }), col: `var(--bp-${top})` });
       } else {
         out.push({ txt: this._t("whyAllOff"), col: "var(--bp-vazio)" });
       }
@@ -882,7 +884,7 @@ class XBatteryPilotCard extends HTMLElement {
           --bp-cheias: #F59E0B;
           --bp-ponta: #E11D48;
         }
-        ha-card { padding: 0; overflow: hidden; font-family: "XBP Sora", var(--ha-font-family-body, var(--paper-font-body1_-_font-family, Roboto)), sans-serif; }
+        ha-card { display: block; padding: 0; overflow: hidden; background: #0f1428; color: #e8ecf4; --primary-text-color: #f1f4fa; --secondary-text-color: #a9b4c8; border-radius: 24px; font-family: "XBP Sora", var(--ha-font-family-body, var(--paper-font-body1_-_font-family, Roboto)), sans-serif; }
         ha-card button { font-family: inherit; }
         .banner { padding: 14px 14px 14px 18px; color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
         .banner.charge { background: linear-gradient(135deg, #5b3fd6 0%, #7c5cf0 55%, #9a7cff 100%); }
@@ -906,7 +908,7 @@ class XBatteryPilotCard extends HTMLElement {
         button.sh:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; border-radius: 4px; }
         button.sh ha-icon { --mdc-icon-size: 18px; transition: transform .2s; }
         button.sh[aria-expanded="false"] ha-icon { transform: rotate(-90deg); }
-        .why { display: flex; gap: 10px; align-items: center; font-size: 12.5px; line-height: 1.35; color: var(--primary-text-color); }
+        .why { display: flex; gap: 10px; align-items: center; font-size: 12.5px; line-height: 1.35; color: #d3d9e6; }
         .num { width: 20px; height: 20px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; color: var(--c); background: color-mix(in srgb, var(--c) 20%, transparent); }
         .ev { display: flex; gap: 10px; min-height: 28px; }
         .ev:last-child { min-height: 18px; }
@@ -916,7 +918,7 @@ class XBatteryPilotCard extends HTMLElement {
         .ev.now .d { width: 11px; height: 11px; background: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 30%, transparent); }
         .ev .ln { flex: 1; width: 2px; background: var(--c); opacity: .45; margin-top: 3px; }
         .ev:last-child .ln { display: none; }
-        .ev .x { flex: 1; font-size: 13px; color: var(--primary-text-color); padding-top: 1px; }
+        .ev .x { flex: 1; font-size: 13px; color: #d3d9e6; padding-top: 1px; }
         .ev.now .x, .ev.now .t { font-weight: 600; color: var(--primary-text-color); }
         .ev .s { font-size: 13px; font-weight: 700; color: var(--bp-soc); padding-top: 1px; white-space: nowrap; }
         svg.chart { width: 100%; height: auto; display: block; touch-action: pan-y; color: var(--primary-text-color); }
@@ -994,7 +996,7 @@ class XBatteryPilotCard extends HTMLElement {
 
     // sections
     const head = (key, label) =>
-      `<button class="sh" data-sec="${key}" aria-expanded="${sec[key] ? "true" : "false"}"><span>${this._esc(label)}</span><ha-icon icon="mdi:chevron-down"></ha-icon></button>`;
+      `<button class="sh" data-sec="${key}" aria-expanded="${sec[key] ? "true" : "false"}"><span>${this._esc(label)}</span>${key === "chart" ? `<ha-icon icon="mdi:chevron-down"></ha-icon>` : ""}</button>`;
     let body = "";
     if (!compact && (this._config.show_why ?? this._config.show_story) !== false) {
       const list = sec.why

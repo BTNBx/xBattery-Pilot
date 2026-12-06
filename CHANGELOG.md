@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.5.4]
+
+### Changed
+- Card colours, corners and texts now follow the approved design by default: navy background, softer text colours, 24 px corners and the shorter price reason. Use the `background` option or card-mod to change the background.
+- Section headers show a chevron only on the Chart section; Why and What happens next still collapse with a tap.
+
 ## [0.5.3]
 
 ### Changed
