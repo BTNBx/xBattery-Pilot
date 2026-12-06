@@ -98,11 +98,10 @@ The 24 h figures always cover one charge window to the next (e.g. 04:00 → 04:0
 
 ## Lovelace card
 
-The card lives in `dist/xbattery-pilot-card.js`.
+The card ships with the integration and is registered as a dashboard resource automatically (`/xbattery_pilot/xbattery-pilot-card.js`), so it is updated together with the integration. Nothing to add by hand.
 
-1. Add it as a dashboard resource (**Settings → Dashboards → ⋮ → Resources**), type **JavaScript module**, either:
-   - `https://cdn.jsdelivr.net/gh/BTNBx/xBattery-Pilot@main/dist/xbattery-pilot-card.js`, or
-   - copy the file to `config/www/` and use `/local/xbattery-pilot-card.js`
+1. Install the integration and restart Home Assistant. If an older resource for the card exists (for example a jsDelivr URL), it is switched to the bundled one.
+   - With dashboard resources in YAML mode, add `/xbattery_pilot/xbattery-pilot-card.js` as a JavaScript module yourself.
 2. Add the card. Every option can be changed in the visual editor (language, entities, history, summary, version, background), or in YAML:
 
 ```yaml

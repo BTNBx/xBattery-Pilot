@@ -6,13 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-06
+
+### Added
+- The card now ships with the integration and registers its dashboard resource automatically, so it is updated with every release. An existing resource for the card (e.g. a jsDelivr URL) is switched to the bundled one.
+
+### Removed
+- Card: the 7-day accuracy bars and the solar correction factor (the correction still works, it is just not shown).
+
 ## [0.4.1] - 2026-12-05
 
 ### Added
 - Card: padlock next to the decision when the target is locked for the window.
 - Card: charge progress bar during the window (current SOC, target and expected end time).
-- Card: forecast accuracy in plain words (e.g. *solar 39% below the real value*).
-- Card: `compact` option (also in the visual editor) that hides the tiles and the accuracy line.
+- Card: forecast accuracy in plain words (e.g. *solar 39% below the real value*) with the automatic solar factor, and bars with the solar and load error of the last 7 days.
+- Card: `compact` option (also in the visual editor) that hides the tiles and the accuracy history.
 
 ## [0.4.0] - 2026-12-05
 
@@ -129,7 +137,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Sensors for the plan, target SOC, grid charge, forecast cost and savings, solar and consumption forecast, minimum SOC and curtailed solar.
 - Lovelace card `custom:xbattery-pilot-card`.
 
-[Unreleased]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.3.2...v0.4.0
 [0.3.2]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.3.1...v0.3.2
