@@ -38,7 +38,6 @@ const BP_I18N = {
     accBelow: "{v}% too low",
     accAbove: "{v}% too high",
     accExact: "on target",
-    pvFactor: "solar correction ×{v}",
     locked: "Target locked for this window",
     progress: "{a}% → {b}%",
     eta: "ends ~{t}",
@@ -110,7 +109,6 @@ const BP_I18N = {
     accBelow: "{v}% abaixo do real",
     accAbove: "{v}% acima do real",
     accExact: "certa",
-    pvFactor: "correção solar ×{v}",
     locked: "Alvo fixo nesta janela",
     progress: "{a}% → {b}%",
     eta: "acaba ~{t}",
@@ -774,7 +772,6 @@ class XBatteryPilotCard extends HTMLElement {
         .prog .mark { position: absolute; top: -3px; width: 2px; height: 16px; background: currentColor; opacity: .7; transform: translateX(-1px); }
         .prog .pt { display: flex; justify-content: space-between; font-size: 12px; margin-top: 4px; color: var(--secondary-text-color); }
         .acc { font-size: 11.5px; color: var(--secondary-text-color); margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(127,127,127,.18); }
-        .acc .pvf { color: var(--bp-pv); }
         .acc + .foot { border-top: none; margin-top: 4px; padding-top: 0; }
         .foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--secondary-text-color); margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(127,127,127,.18); }
         .good { color: var(--bp-pv); }
@@ -816,7 +813,6 @@ class XBatteryPilotCard extends HTMLElement {
     const accPv = this._a("acc_pv");
     const accLoad = this._a("acc_load");
     const noAcc = (accPv === null || accPv === undefined) && (accLoad === null || accLoad === undefined);
-    const pvF = Number(a.pv_factor);
     const accTxt = noAcc
       ? this._t("accEmpty")
       : `${this._t("accHead")}: ${this._t("accSolar")} <span class="${accCls(accPv ?? null)}">${this._accWord(accPv)}</span> · ${this._t("accLoad")} <span class="${accCls(accLoad ?? null)}">${this._accWord(accLoad)}</span>`;
@@ -824,7 +820,7 @@ class XBatteryPilotCard extends HTMLElement {
       this._config.compact === true || noAcc
         ? ""
         : `<div class="acc">
-            <div class="acc-t">${accTxt}${pvF && Math.abs(pvF - 1) >= 0.01 ? ` · <span class="pvf">${this._t("pvFactor", { v: this._n(pvF, 2) })}</span>` : ""}</div>
+            <div class="acc-t">${accTxt}</div>
           </div>`;
     const updTxt = a.updated_at ? `${this._t("updated")} ${this._time(a.updated_at)}` : "";
     let modeTxt = ["control", "controlo"].includes(a.mode) ? this._t("control") : this._t("readOnly");

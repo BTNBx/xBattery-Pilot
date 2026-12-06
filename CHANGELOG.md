@@ -11,7 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 - Card: padlock next to the decision when the target is locked for the window.
 - Card: charge progress bar during the window (current SOC, target and expected end time).
-- Card: forecast accuracy in plain words (e.g. *solar 39% below the real value*) with the automatic solar factor.
+- Card: forecast accuracy in plain words (e.g. *solar 39% below the real value*).
 - Card: `compact` option (also in the visual editor) that hides the tiles and the accuracy line.
 
 ## [0.4.0] - 2026-12-05
