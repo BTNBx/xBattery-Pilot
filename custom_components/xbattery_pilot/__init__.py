@@ -35,7 +35,13 @@ async def _async_register_card(hass: HomeAssistant) -> None:
         return
     hass.data[f"{DOMAIN}_card"] = True
     path = Path(__file__).parent / "frontend" / CARD_FILE
-    await hass.http.async_register_static_paths([StaticPathConfig(CARD_URL, str(path), False)])
+    fonts = Path(__file__).parent / "frontend" / "fonts"
+    await hass.http.async_register_static_paths(
+        [
+            StaticPathConfig(CARD_URL, str(path), False),
+            StaticPathConfig(f"/{DOMAIN}/fonts", str(fonts), True),
+        ]
+    )
 
     version = (await async_get_integration(hass, DOMAIN)).version
     url = f"{CARD_URL}?v={version}"

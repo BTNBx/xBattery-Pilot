@@ -1,4 +1,18 @@
-const BP_VERSION = "0.5.1";
+const BP_VERSION = "0.5.2";
+
+// Sora font, served by the integration (SIL Open Font License).
+(() => {
+  if (document.getElementById("xbp-sora")) return;
+  const st = document.createElement("style");
+  st.id = "xbp-sora";
+  st.textContent = [400, 500, 600, 700]
+    .map(
+      (w) =>
+        `@font-face{font-family:"XBP Sora";font-style:normal;font-weight:${w};font-display:swap;src:url(/xbattery_pilot/fonts/sora-latin-${w}-normal.woff2) format("woff2")}`
+    )
+    .join("");
+  document.head.appendChild(st);
+})();
 
 // Plan entity: English ID (new installs) or Portuguese ID (installs before 0.3.0).
 const BP_PLAN_IDS = ["plan", "plano"];
@@ -63,8 +77,8 @@ const BP_I18N = {
     accHead: "Yesterday's forecast",
     accSolar: "solar",
     accLoad: "load",
-    accBelow: "{v}% too low",
-    accAbove: "{v}% too high",
+    accBelow: "{v}% low",
+    accAbove: "{v}% high",
     accExact: "on target",
     locked: "Target locked for this window",
     progress: "{a}% → {b}%",
@@ -162,8 +176,8 @@ const BP_I18N = {
     accHead: "Previsão de ontem",
     accSolar: "solar",
     accLoad: "consumo",
-    accBelow: "{v}% abaixo do real",
-    accAbove: "{v}% acima do real",
+    accBelow: "{v}% abaixo",
+    accAbove: "{v}% acima",
     accExact: "certa",
     locked: "Alvo fixo nesta janela",
     progress: "{a}% → {b}%",
@@ -868,11 +882,12 @@ class XBatteryPilotCard extends HTMLElement {
           --bp-cheias: #F59E0B;
           --bp-ponta: #E11D48;
         }
-        ha-card { padding: 0; overflow: hidden; }
+        ha-card { padding: 0; overflow: hidden; font-family: "XBP Sora", var(--ha-font-family-body, var(--paper-font-body1_-_font-family, Roboto)), sans-serif; }
+        ha-card button { font-family: inherit; }
         .banner { padding: 14px 14px 14px 18px; color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-        .banner.charge { background: linear-gradient(135deg, #4c32c4 0%, #6a4ae6 100%); }
-        .banner.hold { background: linear-gradient(135deg, #1e40af 0%, #2563eb 100%); }
-        .banner.idle { background: linear-gradient(135deg, #0f5e59 0%, #0f766e 100%); }
+        .banner.charge { background: linear-gradient(135deg, #5b3fd6 0%, #7c5cf0 55%, #9a7cff 100%); }
+        .banner.hold { background: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 55%, #60a5fa 100%); }
+        .banner.idle { background: linear-gradient(135deg, #0f766e 0%, #14968a 55%, #2bb5a5 100%); }
         .bl { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
         .kicker { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: .04em; opacity: .92; }
         .kicker ha-icon { --mdc-icon-size: 13px; }

@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.5.2]
+
+### Changed
+- The card now matches the approved design: Sora font (bundled with the integration, SIL Open Font License, no external requests) and lighter banner gradients.
+- Shorter forecast accuracy text in the footer so it fits on one line.
+
 ## [0.5.1]
 
 ### Fixed
