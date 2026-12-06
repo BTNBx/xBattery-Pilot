@@ -130,7 +130,7 @@ What the card shows, from top to bottom:
 - **Tiles:** grid forecast, cost, SOC at the start of the window, solar forecast, load forecast and minimum SOC. Each tile is tinted with the colour of its line in the chart (grid red, solar green, load blue, SOC violet, cost amber).
 - **Summary:** a short plain-language text with what will happen, in time order (e.g. *"No grid charge tonight. The battery reaches 04:00 at 38%. With 7.5 kWh of solar the battery climbs to 66% around 15:30..."*).
 - **Chart:** the actual SOC of the last hours on the left of "now", then the half-hourly plan with solar, load, grid bars, planned SOC, the charge window, the minimum SOC line, the safety-margin reserve band and the tariff strip below. Drag across it to see the values of each half hour.
-- **Forecast accuracy:** yesterday's error in plain words (e.g. *solar 39% below the real value*), .
+- **Forecast accuracy:** yesterday's error in plain words (e.g. *solar 39% below the real value*).
 - **Footer:** last update and the control status.
 
 ## Inverter control (Deye / Solarman)
