@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.5.5]
+
+### Fixed
+- The Why section stayed hidden on cards with the old `show_story: false` option. That option is now ignored; only `show_why` controls the section.
+
 ## [0.5.4]
 
 ### Changed

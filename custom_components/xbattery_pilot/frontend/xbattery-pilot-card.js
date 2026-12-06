@@ -1,4 +1,4 @@
-const BP_VERSION = "0.5.4";
+const BP_VERSION = "0.5.5";
 
 // Sora font, served by the integration (SIL Open Font License).
 (() => {
@@ -998,7 +998,7 @@ class XBatteryPilotCard extends HTMLElement {
     const head = (key, label) =>
       `<button class="sh" data-sec="${key}" aria-expanded="${sec[key] ? "true" : "false"}"><span>${this._esc(label)}</span>${key === "chart" ? `<ha-icon icon="mdi:chevron-down"></ha-icon>` : ""}</button>`;
     let body = "";
-    if (!compact && (this._config.show_why ?? this._config.show_story) !== false) {
+    if (!compact && this._config.show_why !== false) {
       const list = sec.why
         ? this._reasons(rows, a)
             .map((w, i) => `<div class="why"><span class="num" style="--c:${w.col}">${i + 1}</span><span>${this._esc(w.txt)}</span></div>`)
