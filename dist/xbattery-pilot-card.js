@@ -38,7 +38,6 @@ const BP_I18N = {
     accBelow: "{v}% too low",
     accAbove: "{v}% too high",
     accExact: "on target",
-    acc7: "Last 7 days",
     pvFactor: "solar correction ×{v}",
     locked: "Target locked for this window",
     progress: "{a}% → {b}%",
@@ -111,7 +110,6 @@ const BP_I18N = {
     accBelow: "{v}% abaixo do real",
     accAbove: "{v}% acima do real",
     accExact: "certa",
-    acc7: "Últimos 7 dias",
     pvFactor: "correção solar ×{v}",
     locked: "Alvo fixo nesta janela",
     progress: "{a}% → {b}%",
@@ -254,10 +252,6 @@ class XBatteryPilotCard extends HTMLElement {
     const ids = [this._planId(), ...BP_KEYS.map((k) => this._e(k))];
     if (socId) ids.push(socId);
     if (this._config.control_entity) ids.push(this._config.control_entity);
-    if (this._config.compact !== true && Date.now() - (this._accAt || 0) > 1800000) {
-      this._accAt = Date.now();
-      this._loadAcc();
-    }
     if (socId && Number(this._config.history_hours) > 0 && Date.now() - this._histAt > 300000) {
       this._histAt = Date.now();
       this._loadHistory(socId);
@@ -271,75 +265,6 @@ class XBatteryPilotCard extends HTMLElement {
     if (sig === this._sig) return;
     this._sig = sig;
     this._render();
-  }
-
-  _accIds() {
-    const pick = (a, b) => (this._hass.states[this._e(a)] ? this._e(a) : this._e(b));
-    return [pick("solar_error_yesterday", "desvio_solar_ontem"), pick("load_error_yesterday", "desvio_consumo_ontem")];
-  }
-
-  // Daily forecast errors of the last 7 days, from the history of the two accuracy sensors
-  async _loadAcc() {
-    const [pvId, loadId] = this._accIds();
-    const start = new Date(Date.now() - 8 * 86400000);
-    try {
-      const res = await this._hass.callWS({
-        type: "history/history_during_period",
-        start_time: start.toISOString(),
-        entity_ids: [pvId, loadId],
-        minimal_response: true,
-        no_attributes: true,
-      });
-      const byDay = (id) => {
-        const m = {};
-        for (const p of res?.[id] || []) {
-          const v = Number(p.s);
-          if (isNaN(v)) continue;
-          const t = new Date((p.lu ?? p.lc) * 1000);
-          // The value shown on day D is about day D-1
-          const d = new Date(t.getFullYear(), t.getMonth(), t.getDate() - 1).toDateString();
-          m[d] = v;
-        }
-        return m;
-      };
-      const pv = byDay(pvId);
-      const load = byDay(loadId);
-      const out = [];
-      for (let i = 7; i >= 1; i--) {
-        const d = new Date();
-        d.setDate(d.getDate() - i);
-        const k = d.toDateString();
-        out.push({ d, pv: pv[k] ?? null, load: load[k] ?? null });
-      }
-      this._acc = out;
-      this._sig = null;
-      this._render();
-    } catch (e) {
-      this._acc = null;
-    }
-  }
-
-  _accBars(key) {
-    if (!Array.isArray(this._acc)) return "";
-    const w = 9;
-    const g = 3;
-    const h = 22;
-    const mid = h / 2;
-    let svg = `<svg class="mb" viewBox="0 0 ${7 * (w + g)} ${h}" width="${7 * (w + g)}" height="${h}">`;
-    svg += `<line x1="0" x2="${7 * (w + g)}" y1="${mid}" y2="${mid}" stroke="currentColor" opacity=".25" stroke-width="1"/>`;
-    this._acc.forEach((p, i) => {
-      const v = p[key];
-      const x = i * (w + g);
-      if (v === null) {
-        svg += `<rect x="${x}" y="${mid - 1}" width="${w}" height="2" fill="currentColor" opacity=".2"/>`;
-        return;
-      }
-      const bh = Math.max(2, (Math.min(Math.abs(v), 50) / 50) * (mid - 1));
-      const col = Math.abs(v) <= 10 ? "var(--bp-pv)" : "var(--bp-cheias)";
-      const day = p.d.toLocaleDateString(this._locale(), { weekday: "short", day: "numeric" });
-      svg += `<rect x="${x}" y="${v > 0 ? mid - bh : mid}" width="${w}" height="${bh}" rx="1.5" fill="${col}"><title>${day}: ${this._accWord(v)}</title></rect>`;
-    });
-    return svg + "</svg>";
   }
 
   _accWord(v) {
@@ -850,10 +775,6 @@ class XBatteryPilotCard extends HTMLElement {
         .prog .pt { display: flex; justify-content: space-between; font-size: 12px; margin-top: 4px; color: var(--secondary-text-color); }
         .acc { font-size: 11.5px; color: var(--secondary-text-color); margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(127,127,127,.18); }
         .acc .pvf { color: var(--bp-pv); }
-        .acc-b { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 6px; }
-        .acc-l { opacity: .8; }
-        .acc-r { display: inline-flex; align-items: center; gap: 6px; }
-        .mb { display: block; }
         .acc + .foot { border-top: none; margin-top: 4px; padding-top: 0; }
         .foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--secondary-text-color); margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(127,127,127,.18); }
         .good { color: var(--bp-pv); }
@@ -904,7 +825,6 @@ class XBatteryPilotCard extends HTMLElement {
         ? ""
         : `<div class="acc">
             <div class="acc-t">${accTxt}${pvF && Math.abs(pvF - 1) >= 0.01 ? ` · <span class="pvf">${this._t("pvFactor", { v: this._n(pvF, 2) })}</span>` : ""}</div>
-            ${Array.isArray(this._acc) ? `<div class="acc-b"><span class="acc-l">${this._t("acc7")}</span><span class="acc-r"><span>${this._t("accSolar")}</span>${this._accBars("pv")}</span><span class="acc-r"><span>${this._t("accLoad")}</span>${this._accBars("load")}</span></div>` : ""}
           </div>`;
     const updTxt = a.updated_at ? `${this._t("updated")} ${this._time(a.updated_at)}` : "";
     let modeTxt = ["control", "controlo"].includes(a.mode) ? this._t("control") : this._t("readOnly");
@@ -976,7 +896,7 @@ const BP_EDITOR_LABELS = {
     history_hours: "Hours of actual SOC before now (0 = off)",
     show_story: "Show the plain-language summary",
     show_version: "Show the version next to the title",
-    compact: "Compact mode (no tiles or accuracy history)",
+    compact: "Compact mode (no tiles or accuracy line)",
     background: "Background (CSS, e.g. #0f1729 or a gradient)",
     auto: "Automatic (Home Assistant language)",
   },
@@ -988,7 +908,7 @@ const BP_EDITOR_LABELS = {
     history_hours: "Horas de SOC real antes de agora (0 = desligado)",
     show_story: "Mostrar o resumo em texto",
     show_version: "Mostrar a versão ao lado do título",
-    compact: "Modo compacto (sem balões nem histórico de precisão)",
+    compact: "Modo compacto (sem balões nem linha de precisão)",
     background: "Fundo (CSS, ex.: #0f1729 ou um gradiente)",
     auto: "Automática (língua do Home Assistant)",
   },
