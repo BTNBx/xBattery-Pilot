@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-## [0.5.0] - 2026-12-06
+## [0.4.2] - 2026-12-06
 
 ### Added
 - The card now ships with the integration and registers its dashboard resource automatically, so it is updated with every release. An existing resource for the card (e.g. a jsDelivr URL) is switched to the bundled one.
@@ -137,8 +137,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Sensors for the plan, target SOC, grid charge, forecast cost and savings, solar and consumption forecast, minimum SOC and curtailed solar.
 - Lovelace card `custom:xbattery-pilot-card`.
 
-[Unreleased]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.5.0...HEAD
-[0.5.0]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.4.1...v0.5.0
+[Unreleased]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.3.2...v0.4.0
 [0.3.2]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.3.1...v0.3.2
