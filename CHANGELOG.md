@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-06
+
+### Changed
+- New card layout, more compact: a banner with the decision, savings, cost and a battery ring (SOC, target, minimum), then *Why* (the reasons in one line each), *What happens next* (a short timeline of the key moments with the SOC) and the chart, closed by default. Sections open and close with a tap.
+- Visual editor: options `show_why`, `show_timeline` and `show_chart` replace `show_story`; `compact` now shows the banner only.
+
+### Removed
+- Card: the six tiles and the plain-language summary paragraph (their information is now in the banner, *Why* and the timeline).
+
 ## [0.4.3] - 2026-12-06
 
 ### Changed
@@ -142,7 +151,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Sensors for the plan, target SOC, grid charge, forecast cost and savings, solar and consumption forecast, minimum SOC and curtailed solar.
 - Lovelace card `custom:xbattery-pilot-card`.
 
-[Unreleased]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.4.3...HEAD
+[Unreleased]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.4.3...v0.5.0
 [0.4.3]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.4.0...v0.4.1

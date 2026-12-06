@@ -1,4 +1,4 @@
-const BP_VERSION = "0.4.3";
+const BP_VERSION = "0.5.0";
 
 // Plan entity: English ID (new installs) or Portuguese ID (installs before 0.3.0).
 const BP_PLAN_IDS = ["plan", "plano"];
@@ -32,6 +32,34 @@ const BP_I18N = {
     lGrid: "Grid",
     lSocReal: "Actual SOC",
     range: "{a} to {b}",
+    tonight: "tonight",
+    secWhy: "Why",
+    secNext: "What happens next",
+    secChart: "Chart",
+    atPower: "at {p} kW",
+    startsAt: "starts at {t}",
+    holdSub: "holds {v}% from {a} to {b}",
+    saves: "saves {v} €",
+    costAllOff: "{c} € · all off-peak",
+    costPeak: "{c} € · {p} kWh outside off-peak",
+    ringTarget: "target {v}%",
+    ringMin: "min {v}%",
+    evChargingNow: "Charging now",
+    evChargeStart: "Starts charging",
+    evTarget: "Reaches the target",
+    evHold: "Holds the battery at {v}%",
+    evNoCharge: "No grid charge",
+    evSolarPeak: "Solar peak",
+    evFull: "Battery full",
+    evPeakBattery: "Peak on battery only",
+    evPeakGrid: "Peak, {v} kWh from the grid",
+    evMin: "Reaches the minimum",
+    evLow: "Lowest point",
+    whyLowSun: "Little sun: {pv} kWh for {load} kWh of load",
+    whySun: "Sun: {pv} kWh for {load} kWh of load",
+    whyHighSun: "Enough sun: {pv} kWh for {load} kWh of load",
+    whyPrice: "{p} at {hi} €/kWh, off-peak at {lo} €/kWh",
+    whyAllOff: "Off-peak price until the next window",
     accHead: "Yesterday's forecast",
     accSolar: "solar",
     accLoad: "load",
@@ -103,6 +131,34 @@ const BP_I18N = {
     lGrid: "Rede",
     lSocReal: "SOC real",
     range: "{a} às {b}",
+    tonight: "esta noite",
+    secWhy: "Porquê",
+    secNext: "O que vai acontecer",
+    secChart: "Gráfico",
+    atPower: "a {p} kW",
+    startsAt: "começa às {t}",
+    holdSub: "segura nos {v}% das {a} às {b}",
+    saves: "poupa {v} €",
+    costAllOff: "{c} € · tudo em vazio",
+    costPeak: "{c} € · {p} kWh fora do vazio",
+    ringTarget: "alvo {v}%",
+    ringMin: "mín {v}%",
+    evChargingNow: "A carregar agora",
+    evChargeStart: "Começa a carregar",
+    evTarget: "Chega ao alvo",
+    evHold: "Segura a bateria nos {v}%",
+    evNoCharge: "Sem carga pela rede",
+    evSolarPeak: "Pico do sol",
+    evFull: "Bateria cheia",
+    evPeakBattery: "Ponta só com bateria",
+    evPeakGrid: "Ponta, {v} kWh da rede",
+    evMin: "Chega ao mínimo",
+    evLow: "Ponto mais baixo",
+    whyLowSun: "Pouco sol: {pv} kWh para {load} kWh de consumo",
+    whySun: "Sol: {pv} kWh para {load} kWh de consumo",
+    whyHighSun: "Sol que chega: {pv} kWh para {load} kWh de consumo",
+    whyPrice: "{p} a {hi} €/kWh, vazio a {lo} €/kWh",
+    whyAllOff: "Até à próxima janela é tudo preço de vazio",
     accHead: "Previsão de ontem",
     accSolar: "solar",
     accLoad: "consumo",
@@ -316,11 +372,11 @@ class XBatteryPilotCard extends HTMLElement {
   }
 
   getCardSize() {
-    return 8;
+    return 6;
   }
 
   getGridOptions() {
-    return { columns: 12, rows: 8, min_columns: 6 };
+    return { columns: 12, min_columns: 6 };
   }
 
   _e(k) {
@@ -536,71 +592,7 @@ class XBatteryPilotCard extends HTMLElement {
     svg += `<rect id="hit" x="${PL}" y="0" width="${cw}" height="${H}" fill="transparent"/>`;
 
     this._geo = { n, hs, bw, x, xh, yS, periods };
-    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${svg}</svg>`;
-  }
-
-  _story(rows, a, target, hold) {
-    if (!rows.length) return "";
-    const T = (iso) => this._time(iso);
-    const tm = (r) => new Date(r.t).getTime();
-    const today = new Date().toDateString();
-    // Time with "tomorrow" when it is not today
-    const TD = (iso) => (new Date(iso).toDateString() === today ? T(iso) : this._t("tomorrowAt", { t: T(iso) }));
-    const ws = a.window_start ? new Date(a.window_start).getTime() : null;
-    const we = a.window_end ? new Date(a.window_end).getTime() : null;
-    const ev = []; // [time, text]
-    const socWs = this._a("soc_window_start");
-    if (target > 0 && hold) {
-      ev.push([ws, this._t("sHold", { a: T(a.window_start), b: T(a.window_end), v: Math.round(target) })]);
-    } else if (target > 0) {
-      const done = rows.find((r) => ws !== null && tm(r) >= ws && tm(r) < we && r.soc >= target - 0.5);
-      const kwh = this._n(this._a("grid_charge"), 1);
-      ev.push([
-        ws,
-        done
-          ? this._t("sCharge", { t: T(a.window_start), v: Math.round(target), kwh, e: T(new Date(tm(done) + 1800000).toISOString()) })
-          : this._t("sChargeNoEnd", { t: T(a.window_start), v: Math.round(target), kwh }),
-      ]);
-    } else {
-      let txt = this._t("sNoCharge");
-      if (socWs !== null && socWs !== undefined && a.window_start) txt += " " + this._t("sArrive", { t: T(a.window_start), v: this._n(socWs, 0) });
-      ev.push([ws ?? 0, txt]);
-    }
-    let lo = rows[0];
-    rows.forEach((r) => {
-      if (r.soc < lo.soc - 0.01) lo = r;
-    });
-    const minSoc = Number(a.min_soc);
-    if (lo !== rows[0]) {
-      ev.push([tm(lo), this._t(lo.soc <= minSoc + 0.5 ? "sMin" : "sLow", { v: this._n(lo.soc, 0), t: TD(lo.t) })]);
-    }
-    const pv = Number(this._a("pv_forecast") || 0);
-    const after = rows.filter((r) => we === null || tm(r) >= we);
-    if (pv >= 0.5 && after.length) {
-      let hi = after[0];
-      after.forEach((r) => {
-        if (r.soc > hi.soc + 0.01) hi = r;
-      });
-      ev.push([
-        tm(hi),
-        hi.soc >= 99
-          ? this._t("sFull", { pv: this._n(pv, 1), t: TD(hi.t) })
-          : this._t("sSolar", { pv: this._n(pv, 1), v: this._n(hi.soc, 0), t: TD(hi.t) }),
-      ]);
-    }
-    ev.sort((x, y) => x[0] - y[0]);
-    const out = ev.map((e) => e[1]);
-    const g = Number(this._a("grid_forecast") || 0);
-    const pmin = Math.min(...rows.map((r) => r.price));
-    const peak = rows.filter((r) => r.price > pmin + 1e-9).reduce((s, r) => s + r.grid, 0) / 1000;
-    if (g < 0.05) out.push(this._t("sNoGrid"));
-    else
-      out.push(
-        this._t(peak >= 0.05 ? "sGridPeak" : "sGridOff", { g: this._n(g, 1), c: this._n(this._a("cost"), 2), p: this._n(peak, 1) })
-      );
-    const cur = Number(this._a("curtailed") || 0);
-    if (cur > 0.05) out.push(this._t("sCurtail", { v: this._n(cur, 1) }));
-    return out.join(" ");
+    return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${svg}</svg>`;
   }
 
   _decisionText(target, hold, fallback) {
@@ -638,6 +630,152 @@ class XBatteryPilotCard extends HTMLElement {
     const bg = this._config.background;
     card.style.background = bg ? bg : "";
     return card.querySelector("#bp");
+  }
+
+  // Sections that open and close; remembered per browser
+  _sections() {
+    if (!this._open) {
+      this._open = { why: true, next: true, chart: false };
+      try {
+        Object.assign(this._open, JSON.parse(localStorage.getItem("xbattery-pilot-sections") || "{}"));
+      } catch (e) {
+        /* storage unavailable */
+      }
+    }
+    return this._open;
+  }
+
+  _toggle(key) {
+    const o = this._sections();
+    o[key] = !o[key];
+    try {
+      localStorage.setItem("xbattery-pilot-sections", JSON.stringify(o));
+    } catch (e) {
+      /* storage unavailable */
+    }
+    this._sig = null;
+    this._render();
+  }
+
+  // 270 degree gauge: current SOC, dashed part still to charge, target tick, minimum in red
+  _ring(soc, target, minSoc) {
+    const cx = 50;
+    const cy = 50;
+    const r = 38;
+    const pt = (p, rr = r) => {
+      const ang = ((135 + (Math.max(0, Math.min(100, p)) / 100) * 270) * Math.PI) / 180;
+      return [cx + rr * Math.cos(ang), cy + rr * Math.sin(ang)];
+    };
+    const arc = (p0, p1) => {
+      const [x0, y0] = pt(p0);
+      const [x1, y1] = pt(p1);
+      const large = ((p1 - p0) / 100) * 270 > 180 ? 1 : 0;
+      return `M${x0.toFixed(1)},${y0.toFixed(1)} A${r},${r} 0 ${large} 1 ${x1.toFixed(1)},${y1.toFixed(1)}`;
+    };
+    const s = soc === null || isNaN(soc) ? 0 : Math.max(0, Math.min(100, soc));
+    let out = `<svg class="ring" viewBox="0 0 100 92" role="img" aria-label="${this._esc(this._n(s, 0))}%">`;
+    out += `<path d="${arc(0, 100)}" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="9" stroke-linecap="round"/>`;
+    if (minSoc > 0) out += `<path d="${arc(0, minSoc)}" fill="none" stroke="rgba(255,150,150,.95)" stroke-width="9" stroke-linecap="round"/>`;
+    if (target > s + 0.5) out += `<path d="${arc(s, target)}" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-dasharray="2 4" opacity=".6"/>`;
+    if (s > 0.5) out += `<path d="${arc(0, s)}" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/>`;
+    if (target > 0) {
+      const [tx, ty] = pt(target, r - 9);
+      const [tx2, ty2] = pt(target, r + 9);
+      out += `<line x1="${tx.toFixed(1)}" y1="${ty.toFixed(1)}" x2="${tx2.toFixed(1)}" y2="${ty2.toFixed(1)}" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`;
+    }
+    out += `<text x="${cx}" y="${cy + 5}" font-size="22" font-weight="700" fill="#fff" text-anchor="middle">${this._n(s, 0)}<tspan font-size="11" dx="1">%</tspan></text>`;
+    const sub = target > 0 ? this._t("ringTarget", { v: Math.round(target) }) : this._t("ringMin", { v: Math.round(minSoc) });
+    out += `<text x="${cx}" y="${cy + 20}" font-size="9" fill="rgba(255,255,255,.92)" text-anchor="middle">${this._esc(sub)}</text>`;
+    return out + `</svg>`;
+  }
+
+  _reasons(rows, a) {
+    const out = [];
+    const pv = Number(this._a("pv_forecast"));
+    const load = Number(this._a("load_forecast"));
+    if (!isNaN(pv) && !isNaN(load) && load > 0) {
+      const k = pv / load < 0.5 ? "whyLowSun" : pv >= load ? "whyHighSun" : "whySun";
+      out.push({ txt: this._t(k, { pv: this._n(pv, 1), load: this._n(load, 1) }), col: "var(--bp-pv)" });
+    }
+    if (rows.length) {
+      const prices = rows.map((r) => r.price);
+      const lo = Math.min(...prices);
+      const hi = Math.max(...prices);
+      if (hi > lo * 1.05) {
+        const top = this._periods(rows).includes("ponta") ? "ponta" : "cheias";
+        out.push({ txt: this._t("whyPrice", { p: this._t(top), hi: this._n(hi, 3), lo: this._n(lo, 3) }), col: `var(--bp-${top})` });
+      } else {
+        out.push({ txt: this._t("whyAllOff"), col: "var(--bp-vazio)" });
+      }
+    }
+    if (a.reason) out.push({ txt: this._reasonText(a.reason), col: "var(--bp-soc)" });
+    return out;
+  }
+
+  _events(rows, a, target, hold, socN, inWindow) {
+    if (!rows.length) return [];
+    const ts = (r) => new Date(r.t).getTime();
+    const periods = this._periods(rows);
+    const colAt = (i) => `var(--bp-${periods[Math.max(0, Math.min(periods.length - 1, i))]})`;
+    const ws = a.window_start ? new Date(a.window_start).getTime() : null;
+    const we = a.window_end ? new Date(a.window_end).getTime() : null;
+    const iAt = (t) => {
+      const i = rows.findIndex((r) => ts(r) + 1800000 > t);
+      return i < 0 ? rows.length - 1 : i;
+    };
+    const minSoc = Number(a.min_soc ?? 0);
+    const ev = [];
+    const nowT = Date.now();
+    if (target > 0 && !hold) {
+      if (inWindow && socN !== null && !isNaN(socN)) {
+        ev.push({ at: nowT, t: this._time(new Date(nowT).toISOString()), txt: this._t("evChargingNow"), soc: `${this._n(socN, 0)}%`, col: colAt(0), now: true });
+      } else if (ws !== null) {
+        const sw = this._a("soc_window_start");
+        ev.push({ at: ws, t: this._time(a.window_start), txt: this._t("evChargeStart"), soc: sw === null || sw === undefined ? "" : `${this._n(sw, 0)}%`, col: colAt(iAt(ws)) });
+      }
+      const done = rows.find((r) => ws !== null && ts(r) >= ws && ts(r) < we && r.soc >= target - 0.5);
+      if (done) {
+        const t = ts(done) + 1800000;
+        ev.push({ at: t, t: `~${this._time(new Date(t).toISOString())}`, txt: this._t("evTarget"), soc: `${Math.round(target)}%`, col: colAt(iAt(ts(done))) });
+      }
+    } else if (hold && ws !== null) {
+      const t = inWindow ? nowT : ws;
+      ev.push({ at: t, t: this._time(new Date(t).toISOString()), txt: this._t("evHold", { v: Math.round(target) }), soc: `${Math.round(target)}%`, col: colAt(iAt(t)), now: inWindow });
+    } else if (ws !== null && !inWindow) {
+      const sw = this._a("soc_window_start");
+      ev.push({ at: ws, t: this._time(a.window_start), txt: this._t("evNoCharge"), soc: sw === null || sw === undefined ? "" : `${this._n(sw, 0)}%`, col: colAt(iAt(ws)) });
+    }
+    // solar peak: highest SOC while the sun is up, after the window
+    const sunny = rows.map((r, i) => [r, i]).filter(([r]) => r.pv > 25 && (we === null || ts(r) >= we));
+    if (sunny.length && Number(this._a("pv_forecast") || 0) >= 0.5) {
+      const first = sunny[0][1];
+      const last = Math.min(rows.length - 1, sunny[sunny.length - 1][1] + 2);
+      let hi = first;
+      for (let i = first; i <= last; i++) if (rows[i].soc > rows[hi].soc + 0.01) hi = i;
+      if (rows[hi].soc > rows[first].soc + 1) {
+        ev.push({ at: ts(rows[hi]), t: this._time(rows[hi].t), txt: this._t(rows[hi].soc >= 99 ? "evFull" : "evSolarPeak"), soc: `${this._n(rows[hi].soc, 0)}%`, col: colAt(hi) });
+      }
+    }
+    // first peak period ahead
+    const p0 = periods.findIndex((p, i) => p === "ponta" && i > 0);
+    if (p0 > 0) {
+      let p1 = p0;
+      while (p1 + 1 < periods.length && periods[p1 + 1] === "ponta") p1++;
+      let g = 0;
+      for (let i = p0; i <= p1; i++) g += rows[i].grid;
+      g /= 1000;
+      ev.push({ at: ts(rows[p0]), t: this._time(rows[p0].t), txt: g < 0.05 ? this._t("evPeakBattery") : this._t("evPeakGrid", { v: this._n(g, 1) }), soc: `${this._n(rows[p0].soc, 0)}%`, col: "var(--bp-ponta)" });
+    }
+    // lowest point
+    let lo = 0;
+    rows.forEach((r, i) => {
+      if (r.soc < rows[lo].soc - 0.01) lo = i;
+    });
+    if (lo > 0) {
+      ev.push({ at: ts(rows[lo]), t: this._time(rows[lo].t), txt: this._t(rows[lo].soc <= minSoc + 0.5 ? "evMin" : "evLow"), soc: `${this._n(rows[lo].soc, 0)}%`, col: colAt(lo) });
+    }
+    ev.sort((x, y) => x.at - y.at);
+    return ev.slice(0, 6);
   }
 
   _legend() {
@@ -701,7 +839,7 @@ class XBatteryPilotCard extends HTMLElement {
   }
 
   _bind() {
-    const svg = this.shadowRoot.querySelector("svg");
+    const svg = this.shadowRoot.querySelector("svg.chart");
     if (!svg || !this._geo) return;
     const pick = (ev) => {
       const rect = svg.getBoundingClientRect();
@@ -730,53 +868,54 @@ class XBatteryPilotCard extends HTMLElement {
           --bp-cheias: #F59E0B;
           --bp-ponta: #E11D48;
         }
-        ha-card { padding: 16px; overflow: hidden; }
-        .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-        .title { font-size: 11px; letter-spacing: .04em; font-weight: 700; opacity: .6; }
-        .ver { font-weight: 500; opacity: .75; margin-left: 6px; padding: 1px 6px; border-radius: 8px; background: rgba(127,127,127,.18); font-size: 10px; }
-        .decision { font-size: 24px; font-weight: 700; margin-top: 4px; line-height: 1.15; display: flex; align-items: center; gap: 6px; }
-        .decision ha-icon { --mdc-icon-size: 24px; flex-shrink: 0; }
-        .reason { font-size: 13px; opacity: .8; margin-top: 4px; line-height: 1.3; }
-        .sub { font-size: 12px; opacity: .55; margin-top: 2px; }
-        .side { text-align: right; white-space: nowrap; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-        .bat { display: flex; align-items: center; gap: 4px; color: var(--bp-soc); }
-        .bat ha-icon { --mdc-icon-size: 30px; }
-        .bat .v { font-size: 26px; font-weight: 700; line-height: 1; }
-        .bat .u { font-size: 13px; opacity: .7; font-weight: 600; }
-        .save .v { font-size: 16px; font-weight: 700; color: var(--bp-pv); }
-        .save .l { font-size: 11px; opacity: .6; }
-        .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 10px; }
-        .tile { background: rgba(127,127,127,.12); border-radius: 14px; padding: 10px 12px; min-width: 0; text-align: center; }
-        .tile .v { font-size: 17px; font-weight: 600; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 6px; }
-        .tile .v ha-icon { --mdc-icon-size: 16px; opacity: .55; flex-shrink: 0; }
-        .tile[style] { background: color-mix(in srgb, var(--c) 14%, transparent); border: 1px solid color-mix(in srgb, var(--c) 28%, transparent); }
-        .tile[style] .v ha-icon { color: var(--c); opacity: 1; }
-        .tile .u { font-size: 12px; opacity: .6; font-weight: 500; }
-        .tile .l { font-size: 11px; opacity: .6; margin-top: 2px; }
-        .tile .x { font-size: 10px; opacity: .5; margin-top: 1px; }
-        svg { width: 100%; height: auto; display: block; touch-action: pan-y; color: var(--primary-text-color); }
+        ha-card { padding: 0; overflow: hidden; }
+        .banner { padding: 14px 14px 14px 18px; color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .banner.charge { background: linear-gradient(135deg, #4c32c4 0%, #6a4ae6 100%); }
+        .banner.hold { background: linear-gradient(135deg, #1e40af 0%, #2563eb 100%); }
+        .banner.idle { background: linear-gradient(135deg, #0f5e59 0%, #0f766e 100%); }
+        .bl { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+        .kicker { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: .04em; opacity: .92; }
+        .kicker ha-icon { --mdc-icon-size: 13px; }
+        .ver { font-weight: 500; padding: 1px 6px; border-radius: 8px; background: rgba(255,255,255,.18); font-size: 10px; letter-spacing: 0; }
+        .dec { font-size: 22px; font-weight: 700; line-height: 1.15; }
+        .bsub { font-size: 12.5px; }
+        .chips { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+        .chip { font-size: 12px; font-weight: 600; color: #2a1a7a; background: #fff; border-radius: 999px; padding: 3px 10px; }
+        .banner.hold .chip { color: #1e3a8a; }
+        .banner.idle .chip { color: #134e4a; }
+        .cost { font-size: 11.5px; opacity: .95; }
+        .ring { width: 100px; height: 92px; flex-shrink: 0; display: block; }
+        .body { padding: 12px 18px 14px; display: flex; flex-direction: column; gap: 12px; }
+        .sec { display: flex; flex-direction: column; gap: 8px; }
+        button.sh { all: unset; cursor: pointer; display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--secondary-text-color); min-height: 24px; }
+        button.sh:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; border-radius: 4px; }
+        button.sh ha-icon { --mdc-icon-size: 18px; transition: transform .2s; }
+        button.sh[aria-expanded="false"] ha-icon { transform: rotate(-90deg); }
+        .why { display: flex; gap: 10px; align-items: center; font-size: 12.5px; line-height: 1.35; color: var(--primary-text-color); }
+        .num { width: 20px; height: 20px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; color: var(--c); background: color-mix(in srgb, var(--c) 20%, transparent); }
+        .ev { display: flex; gap: 10px; min-height: 28px; }
+        .ev:last-child { min-height: 18px; }
+        .ev .t { width: 44px; flex-shrink: 0; text-align: right; font-size: 12px; font-weight: 600; color: var(--secondary-text-color); padding-top: 1px; font-variant-numeric: tabular-nums; }
+        .ev .rail { display: flex; flex-direction: column; align-items: center; width: 11px; }
+        .ev .d { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--c); box-sizing: border-box; flex-shrink: 0; margin-top: 4px; }
+        .ev.now .d { width: 11px; height: 11px; background: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 30%, transparent); }
+        .ev .ln { flex: 1; width: 2px; background: var(--c); opacity: .45; margin-top: 3px; }
+        .ev:last-child .ln { display: none; }
+        .ev .x { flex: 1; font-size: 13px; color: var(--primary-text-color); padding-top: 1px; }
+        .ev.now .x, .ev.now .t { font-weight: 600; color: var(--primary-text-color); }
+        .ev .s { font-size: 13px; font-weight: 700; color: var(--bp-soc); padding-top: 1px; white-space: nowrap; }
+        svg.chart { width: 100%; height: auto; display: block; touch-action: pan-y; color: var(--primary-text-color); }
         .axis { font-size: 10px; fill: var(--secondary-text-color); }
-        .info { font-size: 12px; min-height: 40px; display: flex; flex-direction: column; gap: 4px; margin-top: 8px; color: var(--secondary-text-color); }
+        .info { font-size: 12px; min-height: 40px; display: flex; flex-direction: column; gap: 4px; color: var(--secondary-text-color); }
         .info .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 16px; }
         .info .row span { display: inline-flex; align-items: center; white-space: nowrap; }
         .info b { color: var(--primary-text-color); }
         .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
         .sq { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
-        .story { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.45; text-align: justify; hyphens: auto; background: rgba(127,127,127,.10); border-radius: 14px; padding: 10px 12px; margin: 0 0 12px; }
-        .story ha-icon { --mdc-icon-size: 18px; opacity: .55; flex-shrink: 0; margin-top: 1px; }
-        .warn { font-size: 12px; color: var(--bp-cheias); margin-top: 6px; }
-        .lock { --mdc-icon-size: 18px; opacity: .7; margin-left: 2px; }
-        .prog { margin: 12px 0 2px; }
-        .prog .bar { position: relative; height: 10px; border-radius: 6px; background: rgba(127,127,127,.18); overflow: visible; }
-        .prog .fill { height: 100%; border-radius: 6px; background: var(--bp-soc); transition: width .6s; }
-        .prog .mark { position: absolute; top: -3px; width: 2px; height: 16px; background: currentColor; opacity: .7; transform: translateX(-1px); }
-        .prog .pt { display: flex; justify-content: space-between; font-size: 12px; margin-top: 4px; color: var(--secondary-text-color); }
-        .acc { font-size: 11.5px; color: var(--secondary-text-color); margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(127,127,127,.18); }
-        .acc + .foot { border-top: none; margin-top: 4px; padding-top: 0; }
-        .foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--secondary-text-color); margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(127,127,127,.18); }
+        .foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--secondary-text-color); padding-top: 9px; border-top: 1px solid rgba(127,127,127,.18); }
         .good { color: var(--bp-pv); }
         .bad { color: var(--bp-cheias); }
-        .err { padding: 8px 0; color: var(--error-color, #FF453A); font-size: 13px; }
+        .err { padding: 16px; color: var(--error-color, #FF453A); font-size: 13px; }
       </style>`;
 
     if (!plan) {
@@ -791,24 +930,82 @@ class XBatteryPilotCard extends HTMLElement {
     const charging = target > 0;
     const hold = charging && Number(this._a("grid_charge") || 0) < 0.05;
     const savings = Number(this._a("savings") || 0);
-    const winTxt = a.window_start && a.window_end ? `${this._t("window")} ${this._t("range", { a: this._time(a.window_start), b: this._time(a.window_end) })}` : "";
-    const curtailed = Number(this._a("curtailed") || 0);
     const socNow = a.soc_entity ? this._st(a.soc_entity) : null;
-    const gridCharge = Number(this._a("grid_charge") || 0);
-
-    const tile = (icon, val, label, unit, d, extra = "", color = "") => `
-      <div class="tile"${color ? ` style="--c:${color}"` : ""}><div class="v"><ha-icon icon="${icon}"></ha-icon><span>${this._n(val, d)} <span class="u">${unit}</span></span></div><div class="l">${label}</div>${extra ? `<div class="x">${extra}</div>` : ""}</div>`;
     const socN = socNow === null ? null : Number(socNow);
-    const batIcon =
-      socN === null || isNaN(socN)
-        ? "mdi:battery-unknown"
-        : socN >= 95
-          ? "mdi:battery"
-          : socN < 5
-            ? "mdi:battery-outline"
-            : `mdi:battery-${Math.min(90, Math.max(10, Math.round(socN / 10) * 10))}`;
-    const winStart = a.window_start ? this._time(a.window_start) : "";
+    const minSoc = Number(a.min_soc ?? 0);
+    const inWindow =
+      a.window_start && a.window_end && Date.now() >= new Date(a.window_start).getTime() && Date.now() < new Date(a.window_end).getTime();
+    const ws = a.window_start ? this._time(a.window_start) : "";
+    const we = a.window_end ? this._time(a.window_end) : "";
+    const sec = this._sections();
+    const compact = this._config.compact === true;
 
+    // banner
+    const done = rows.find(
+      (r) => a.window_start && new Date(r.t) >= new Date(a.window_start) && new Date(r.t) < new Date(a.window_end) && r.soc >= target - 0.5
+    );
+    const eta = done ? this._time(new Date(new Date(done.t).getTime() + 1800000).toISOString()) : "";
+    const kw = this._n(Number(a.charge_power_w || 0) / 1000, 1);
+    let bsub = "";
+    if (charging && !hold) {
+      const parts = [inWindow ? this._t("atPower", { p: kw }) : this._t("startsAt", { t: ws })];
+      if (eta) parts.push(this._t("eta", { t: eta }));
+      bsub = parts.join(" · ");
+    } else if (hold) {
+      bsub = this._t("holdSub", { v: Math.round(target), a: ws, b: we });
+    } else if (ws) {
+      bsub = `${this._t("window")} ${this._t("range", { a: ws, b: we })}`;
+    }
+    const pmin = rows.length ? Math.min(...rows.map((r) => r.price)) : 0;
+    const peakKwh = rows.filter((r) => r.price > pmin + 1e-9).reduce((t, r) => t + r.grid, 0) / 1000;
+    const cost = this._a("cost");
+    const costTxt =
+      cost === null || cost === undefined
+        ? ""
+        : peakKwh >= 0.05
+          ? this._t("costPeak", { c: this._n(cost, 2), p: this._n(peakKwh, 1) })
+          : this._t("costAllOff", { c: this._n(cost, 2) });
+    const lock = a.target_locked && inWindow ? `<ha-icon icon="mdi:lock" title="${this._esc(this._t("locked"))}"></ha-icon>` : "";
+    const ver = this._config.show_version === false ? "" : `<span class="ver">${this._esc(this._version())}</span>`;
+    const banner = `<div class="banner ${hold ? "hold" : charging ? "charge" : "idle"}">
+        <div class="bl">
+          <span class="kicker">${this._esc(this._config.title)} · ${this._t("tonight")} ${ver}${lock}</span>
+          <span class="dec">${this._esc(this._decisionText(target, hold, plan.state))}</span>
+          ${bsub ? `<span class="bsub">${this._esc(bsub)}</span>` : ""}
+          <div class="chips">${savings > 0.005 ? `<span class="chip">${this._t("saves", { v: this._n(savings, 2) })}</span>` : ""}${costTxt ? `<span class="cost">${this._esc(costTxt)}</span>` : ""}</div>
+        </div>
+        ${this._ring(socN, charging ? target : 0, minSoc)}
+      </div>`;
+
+    // sections
+    const head = (key, label) =>
+      `<button class="sh" data-sec="${key}" aria-expanded="${sec[key] ? "true" : "false"}"><span>${this._esc(label)}</span><ha-icon icon="mdi:chevron-down"></ha-icon></button>`;
+    let body = "";
+    if (!compact && this._config.show_why !== false && this._config.show_story !== false) {
+      const list = sec.why
+        ? this._reasons(rows, a)
+            .map((w, i) => `<div class="why"><span class="num" style="--c:${w.col}">${i + 1}</span><span>${this._esc(w.txt)}</span></div>`)
+            .join("")
+        : "";
+      body += `<div class="sec">${head("why", this._t("secWhy"))}${list}</div>`;
+    }
+    if (!compact && this._config.show_timeline !== false && rows.length) {
+      const list = sec.next
+        ? `<div>${this._events(rows, a, target, hold, socN, inWindow)
+            .map(
+              (e) => `<div class="ev${e.now ? " now" : ""}" style="--c:${e.col}"><span class="t">${this._esc(e.t)}</span><span class="rail"><span class="d"></span><span class="ln"></span></span><span class="x">${this._esc(e.txt)}</span><span class="s">${this._esc(e.soc)}</span></div>`
+            )
+            .join("")}</div>`
+        : "";
+      body += `<div class="sec">${head("next", this._t("secNext"))}${list}</div>`;
+    }
+    const chartOpen = !compact && this._config.show_chart !== false && rows.length && sec.chart;
+    if (!compact && this._config.show_chart !== false && rows.length) {
+      body += `<div class="sec">${head("chart", this._t("secChart"))}${chartOpen ? `${this._chart(rows, a, target, hold)}<div class="info"></div>` : ""}</div>`;
+    }
+    if (!rows.length) body += `<div class="err">${this._t("noPlan")}</div>`;
+
+    // footer
     const accCls = (v) => (v === null ? "" : Math.abs(Number(v)) <= 10 ? "good" : "bad");
     const accPv = this._a("acc_pv");
     const accLoad = this._a("acc_load");
@@ -816,69 +1013,28 @@ class XBatteryPilotCard extends HTMLElement {
     const accTxt = noAcc
       ? this._t("accEmpty")
       : `${this._t("accHead")}: ${this._t("accSolar")} <span class="${accCls(accPv ?? null)}">${this._accWord(accPv)}</span> · ${this._t("accLoad")} <span class="${accCls(accLoad ?? null)}">${this._accWord(accLoad)}</span>`;
-    const accBlock =
-      this._config.compact === true || noAcc
-        ? ""
-        : `<div class="acc">
-            <div class="acc-t">${accTxt}</div>
-          </div>`;
-    const updTxt = a.updated_at ? `${this._t("updated")} ${this._time(a.updated_at)}` : "";
+    const updTxt = a.updated_at ? this._time(a.updated_at) : "";
     let modeTxt = ["control", "controlo"].includes(a.mode) ? this._t("control") : this._t("readOnly");
     const ctl = this._config.control_entity ? this._hass.states[this._config.control_entity] : null;
     if (ctl) {
-      const inWin =
-        a.window_start && a.window_end && Date.now() >= new Date(a.window_start).getTime() && Date.now() < new Date(a.window_end).getTime();
       if (ctl.state !== "on") modeTxt = `<span class="bad">${this._t("controlOff")}</span>`;
-      else if (inWin && charging)
-        modeTxt = `<span style="color:var(--bp-soc)">${this._t(hold ? "holdingNow" : "chargingNow", { v: Math.round(target) })}</span>`;
+      else if (inWindow && charging) modeTxt = this._t(hold ? "holdingNow" : "chargingNow", { v: Math.round(target) });
       else modeTxt = this._t("control");
     }
-    const inWindow =
-      a.window_start && a.window_end && Date.now() >= new Date(a.window_start).getTime() && Date.now() < new Date(a.window_end).getTime();
-    let progress = "";
-    if (inWindow && charging && !hold && socN !== null && !isNaN(socN) && socN < target) {
-      const done = rows.find((r) => r.soc >= target - 0.5);
-      const pct = Math.max(0, Math.min(100, socN));
-      progress = `<div class="prog">
-          <div class="bar"><div class="fill" style="width:${pct}%"></div><div class="mark" style="left:${Math.min(100, target)}%"></div></div>
-          <div class="pt"><span>${this._t("progress", { a: this._n(socN, 0), b: Math.round(target) })}</span>${done ? `<span>${this._t("eta", { t: this._time(new Date(new Date(done.t).getTime() + 1800000).toISOString()) })}</span>` : ""}</div>
-        </div>`;
-    }
-    const lockIcon = a.target_locked && inWindow ? `<ha-icon class="lock" icon="mdi:lock" title="${this._esc(this._t("locked"))}"></ha-icon>` : "";
-    const decColor = hold ? "var(--bp-vazio)" : charging ? "var(--bp-soc)" : "inherit";
-    const decIcon = hold ? "mdi:battery-lock" : charging ? "mdi:battery-charging-high" : "mdi:battery-check-outline";
 
     this._body(style).innerHTML = `
-        <div class="head">
-          <div>
-            <div class="title">${this._esc(this._config.title)}${this._config.show_version === false ? "" : `<span class="ver">${this._esc(this._version())}</span>`}</div>
-            <div class="decision" style="color:${decColor}"><ha-icon icon="${decIcon}"></ha-icon>${this._esc(this._decisionText(target, hold, plan.state))}${lockIcon}</div>
-            ${a.reason ? `<div class="reason">${this._esc(this._reasonText(a.reason))}</div>` : ""}
-            <div class="sub">${winTxt}</div>
-          </div>
-          <div class="side">
-            <div class="bat"><ha-icon icon="${batIcon}"></ha-icon><span class="v">${this._n(socNow, 0)}</span><span class="u">%</span></div>
-            ${savings > 0 ? `<div class="save"><div class="v">${this._n(savings, 2)} €</div><div class="l">${this._t("savings")}</div></div>` : ""}
-          </div>
+        ${banner}
+        <div class="body">
+          ${body}
+          <div class="foot"><span>${accTxt}</span><span>${updTxt} · ${modeTxt}</span></div>
         </div>
-        ${progress}
-        ${this._config.compact === true ? "" : `<div class="tiles">
-          ${tile("mdi:transmission-tower", this._a("grid_forecast"), this._t("gridForecast"), "kWh", 1, gridCharge > 0 ? this._t("includesCharge", { v: this._n(gridCharge) }) : "", "var(--bp-grid)")}
-          ${tile("mdi:currency-eur", this._a("cost"), this._t("cost"), "€", 2, "", "var(--bp-cheias)")}
-          ${tile("mdi:battery-clock-outline", this._a("soc_window_start"), winStart ? this._t("socAt", { t: winStart }) : this._t("socStart"), "%", 0, "", "var(--bp-soc)")}
-          ${tile("mdi:solar-power-variant", this._a("pv_forecast"), this._t("solar"), "kWh", 1, "", "var(--bp-pv)")}
-          ${tile("mdi:home-lightning-bolt-outline", this._a("load_forecast"), this._t("load"), "kWh", 1, "", "var(--bp-load)")}
-          ${tile("mdi:battery-low", this._a("soc_min"), this._t("minSoc"), "%", 0, "", "var(--bp-soc)")}
-        </div>`}
-        ${this._config.show_story === false || !rows.length ? "" : `<div class="story"><ha-icon icon="mdi:text-box-outline"></ha-icon><span>${this._esc(this._story(rows, a, target, hold))}</span></div>`}
-        ${rows.length ? this._chart(rows, a, target, hold) : `<div class="err">${this._t("noPlan")}</div>`}
-        <div class="info"></div>
-        ${accBlock}
-        <div class="foot"><span>${this._config.compact === true && !noAcc ? accTxt : ""}</span><span>${updTxt} · ${modeTxt}</span></div>
       `;
 
-    this._select(null);
-    this._bind();
+    this.shadowRoot.querySelectorAll("button.sh").forEach((b) => b.addEventListener("click", () => this._toggle(b.dataset.sec)));
+    if (chartOpen) {
+      this._select(null);
+      this._bind();
+    }
   }
 }
 
@@ -889,10 +1045,12 @@ const BP_EDITOR_LABELS = {
     entity: "Plan entity (leave empty to find it automatically)",
     control_entity: "Inverter control automation",
     language: "Language",
-    history_hours: "Hours of actual SOC before now (0 = off)",
-    show_story: "Show the plain-language summary",
+    history_hours: "Chart: hours of actual SOC before now (0 = off)",
+    show_why: "Show why",
+    show_timeline: "Show what happens next",
+    show_chart: "Show the chart (opens with a tap)",
     show_version: "Show the version next to the title",
-    compact: "Compact mode (no tiles or accuracy line)",
+    compact: "Compact mode (banner only)",
     background: "Background (CSS, e.g. #0f1729 or a gradient)",
     auto: "Automatic (Home Assistant language)",
   },
@@ -901,10 +1059,12 @@ const BP_EDITOR_LABELS = {
     entity: "Entidade do plano (vazio para a encontrar sozinho)",
     control_entity: "Automação que controla o inversor",
     language: "Língua",
-    history_hours: "Horas de SOC real antes de agora (0 = desligado)",
-    show_story: "Mostrar o resumo em texto",
+    history_hours: "Gráfico: horas de SOC real antes de agora (0 = desligado)",
+    show_why: "Mostrar o porquê",
+    show_timeline: "Mostrar o que vai acontecer",
+    show_chart: "Mostrar o gráfico (abre com um toque)",
     show_version: "Mostrar a versão ao lado do título",
-    compact: "Modo compacto (sem balões nem linha de precisão)",
+    compact: "Modo compacto (só o banner)",
     background: "Fundo (CSS, ex.: #0f1729 ou um gradiente)",
     auto: "Automática (língua do Home Assistant)",
   },
@@ -951,7 +1111,9 @@ class XBatteryPilotCardEditor extends HTMLElement {
         type: "grid",
         name: "",
         schema: [
-          { name: "show_story", selector: { boolean: {} } },
+          { name: "show_why", selector: { boolean: {} } },
+          { name: "show_timeline", selector: { boolean: {} } },
+          { name: "show_chart", selector: { boolean: {} } },
           { name: "show_version", selector: { boolean: {} } },
           { name: "compact", selector: { boolean: {} } },
         ],
@@ -982,7 +1144,9 @@ class XBatteryPilotCardEditor extends HTMLElement {
       title: "xBattery Pilot",
       language: "auto",
       history_hours: 6,
-      show_story: true,
+      show_why: true,
+      show_timeline: true,
+      show_chart: true,
       show_version: true,
       ...this._config,
     };
