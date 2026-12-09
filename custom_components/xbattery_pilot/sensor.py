@@ -45,6 +45,7 @@ SENSORS: tuple[PlannerSensorDescription, ...] = (
             "capacity_wh": d.get("capacity_wh"),
             "pv_factor": d.get("pv_factor"),
             "target_locked": d.get("target_locked"),
+            "full_charge": d.get("full_charge"),
             "charge_power_w": d.get("charge_power_w"),
             "soc_entity": d["soc_entity"],
             "updated_at": d["updated_at"],

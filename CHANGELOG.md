@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.6.0]
+
+### Added
+- Weekly full charge: one night a week (Sunday by default) the plan charges to 100% so the battery BMS can recalibrate its SOC reading. Choose the day or turn it off in the options (`full_charge_day`).
+
+### Changed
+- The automatic solar correction can now go down to 0.5 (was 0.7), so cloudy weeks lead to more night charging.
+
 ## [0.5.6]
 
 ### Changed

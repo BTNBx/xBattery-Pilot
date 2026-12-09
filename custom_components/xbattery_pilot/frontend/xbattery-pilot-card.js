@@ -1,4 +1,4 @@
-const BP_VERSION = "0.5.6";
+const BP_VERSION = "0.6.0";
 
 // Sora font, served by the integration (SIL Open Font License).
 (() => {
@@ -92,6 +92,7 @@ const BP_I18N = {
     dCharge: "Charge to {v}%",
     rHold: "Safety reserve: holds the battery at {v}% during the window and runs the house on off-peak grid",
     rMargin: "Safety charge: keeps {v} kWh of reserve above the minimum",
+    rFull: "Weekly charge to 100% to calibrate the battery",
     rAvoid: "Avoids buying {v} kWh from the grid at mid-peak and peak price",
     rCovered: "Solar and battery are enough for the house",
     rOffpeak: "The energy still needed comes from the grid at off-peak price, so charging the battery does not pay off",
@@ -194,6 +195,7 @@ const BP_I18N = {
     dCharge: "Carregar até {v}%",
     rHold: "Reserva de segurança: segura a bateria em {v}% na janela e usa a rede em vazio",
     rMargin: "Carga de segurança: mantém {v} kWh de reserva acima do mínimo",
+    rFull: "Carga semanal a 100% para calibrar a bateria",
     rAvoid: "Evita comprar {v} kWh à rede em cheias e ponta",
     rCovered: "O solar e a bateria chegam para a casa",
     rOffpeak: "A energia que falta vem toda da rede a preço de vazio, por isso não compensa carregar a bateria",
@@ -632,6 +634,7 @@ class XBatteryPilotCard extends HTMLElement {
     let k = null;
     if (/reserva de segurança|safety reserve/.test(low)) k = "rHold";
     else if (/carga de segurança|safety charge/.test(low)) k = "rMargin";
+    else if (/calibrar|calibrate/.test(low)) k = "rFull";
     else if (/^evita|^avoids/.test(low)) k = "rAvoid";
     else if (/cobrem|chegam para a casa|cover the load|enough for the house/.test(low)) k = "rCovered";
     else if (/solar previsto|sol previsto|forecast solar|solar forecast/.test(low)) k = "rSolar";

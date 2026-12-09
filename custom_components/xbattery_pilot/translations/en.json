@@ -21,7 +21,11 @@
           "charge_power_w": "Grid charge power",
           "price_vazio": "Off-peak price (vazio)",
           "price_cheias": "Mid-peak price (cheias)",
-          "price_ponta": "Peak price (ponta)"
+          "price_ponta": "Peak price (ponta)",
+          "full_charge_day": "Full charge to 100% once a week (calibrates the battery)"
+        },
+        "data_description": {
+          "full_charge_day": "Day the charge window starts. The battery charges to 100% that night."
         }
       }
     }
@@ -44,7 +48,11 @@
           "charge_power_w": "Grid charge power",
           "price_vazio": "Off-peak price (vazio)",
           "price_cheias": "Mid-peak price (cheias)",
-          "price_ponta": "Peak price (ponta)"
+          "price_ponta": "Peak price (ponta)",
+          "full_charge_day": "Full charge to 100% once a week (calibrates the battery)"
+        },
+        "data_description": {
+          "full_charge_day": "Day the charge window starts. The battery charges to 100% that night."
         }
       }
     }
@@ -89,6 +97,20 @@
       },
       "solar_curtailed": {
         "name": "Solar curtailed"
+      }
+    }
+  },
+  "selector": {
+    "full_charge_day": {
+      "options": {
+        "off": "Off",
+        "mon": "Monday",
+        "tue": "Tuesday",
+        "wed": "Wednesday",
+        "thu": "Thursday",
+        "fri": "Friday",
+        "sat": "Saturday",
+        "sun": "Sunday"
       }
     }
   }

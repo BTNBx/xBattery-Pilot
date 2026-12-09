@@ -19,6 +19,7 @@ from .const import (
     PV_CALIBRATION_DAYS,
     PV_CALIBRATION_MIN_DAYS,
     PV_FACTOR_MAX,
+    FULL_CHARGE_DAYS,
     PV_FACTOR_MIN,
     TARGET_LOCK_STEP,
     CONF_CAPACITY,
@@ -33,6 +34,7 @@ from .const import (
     CONF_PRICE_VAZIO,
     CONF_PV_ENERGY_SENSOR,
     CONF_PV_SCALING,
+    CONF_FULL_CHARGE_DAY,
     CONF_SAFETY_MARGIN,
     CONF_SOC_SENSOR,
     CALIBRATION_DAYS,
@@ -124,6 +126,7 @@ TEXTS: dict[str, dict[str, str]] = {
         "covered_reason": "Solar and battery are enough for the house",
         "offpeak_reason": "The energy still needed comes from the grid at off-peak price, so charging the battery does not pay off",
         "solar_reason": "Charging does not pay off because the solar forecast fills the battery",
+        "full_reason": "Weekly charge to 100% to calibrate the battery",
     },
     "pt": {
         "no_charge": "Sem carga",
@@ -135,6 +138,7 @@ TEXTS: dict[str, dict[str, str]] = {
         "covered_reason": "O solar e a bateria chegam para a casa",
         "offpeak_reason": "A energia que falta vem toda da rede a preço de vazio, por isso não compensa carregar a bateria",
         "solar_reason": "Não compensa carregar porque o sol previsto enche a bateria",
+        "full_reason": "Carga semanal a 100% para calibrar a bateria",
     },
 }
 
@@ -168,9 +172,12 @@ def _reason(
     grid_kwh: float,
     margin_kwh: float = 0.0,
     language: str | None = None,
+    full: bool = False,
 ) -> str:
     """Short explanation of the decision."""
     t, sep = _texts(language)
+    if full:
+        return t["full_reason"]
     best_peak = _peak_import_kwh(slots, best.rows, ws, vazio)
     if best.target_soc:
         avoided = _peak_import_kwh(slots, base.rows, ws, vazio) - best_peak
@@ -421,6 +428,11 @@ class XBatteryPilotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             TARGET_STEP,
             margin_wh=margin_kwh * 1000,
         )
+        # Weekly full charge: the BMS recalibrates its SOC reading at 100%.
+        day = cfg.get(CONF_FULL_CHARGE_DAY, "off")
+        full = day in FULL_CHARGE_DAYS[1:] and FULL_CHARGE_DAYS.index(day) - 1 == ws.weekday()
+        if full and best.target_soc < 100:
+            best = simulate(slots, soc_pct / 100 * bat.capacity_wh, bat, 100, prices[VAZIO], keep_rows=True)
         # Lock the target during the charge window so the inverter is not rewritten
         # every 15 minutes; it only rises when a new plan asks for clearly more.
         in_window = ws <= now < we
@@ -476,8 +488,9 @@ class XBatteryPilotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "horizon_end": horizon_end.isoformat(),
             "grid_forecast": round(grid_kwh, 2),
             "reason": _reason(
-                best, base, slots, ws, prices[VAZIO], grid_kwh, margin_kwh, self.hass.config.language
+                best, base, slots, ws, prices[VAZIO], grid_kwh, margin_kwh, self.hass.config.language, full
             ),
+            "full_charge": full,
             "safety_margin": margin_kwh,
             "acc_pv": acc_pv,
             "acc_load": acc_load,

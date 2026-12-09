@@ -12,12 +12,13 @@ It answers one question every night: **how far should the battery be charged fro
 
 - **Consumption forecast** from Home Assistant long-term statistics of your load sensor (weighted average of the last 7 days and of the same weekday 7 and 14 days ago)
 - **Automatic load calibration:** compares real vs. forecast consumption over the last 7 days and corrects the forecast (factor clamped to 0.8 to 1.3)
-- **Automatic solar calibration:** compares the day-ahead solar forecast with the real production over the last 7 days and corrects the forecast (factor clamped to 0.7 to 1.3, needs at least 3 days)
+- **Automatic solar calibration:** compares the day-ahead solar forecast with the real production over the last 7 days and corrects the forecast (factor clamped to 0.5 to 1.3, needs at least 3 days)
 - **Stable target during the charge window:** once the window opens the target is locked; it only rises if a new plan asks for at least 10 points more, and never drops
 - **Solar forecast** from Forecast.Solar, Solcast or Open-Meteo Solar Forecast (any integration that feeds the Energy dashboard)
 - **SOC simulation** in 30-minute steps with charge/discharge efficiency, minimum SOC and grid-charge power limits
 - **Cost optimisation:** picks the target SOC (5 % steps) that minimises the cost of grid energy across off-peak / mid-peak / peak periods, built for **zero-export** systems (surplus solar is curtailed, not sold)
 - **Safety margin:** keeps an extra reserve (default 1 kWh) above the minimum SOC to absorb forecast errors
+- **Weekly full charge:** one night a week (Sunday by default) charges to 100% so the BMS recalibrates its SOC reading
 - **Plain-language reason** for every decision (e.g. *"Avoids 3.1 kWh of mid-peak/peak grid"*)
 - **Forecast accuracy tracking:** stores the day-ahead forecast and reports yesterday's solar and consumption deviation
 - **Lovelace card** with the plan chart, actual SOC history, coloured tiles, a plain-language summary and a visual editor (English / Portuguese)
@@ -56,6 +57,7 @@ All options are set in the UI and can be changed later under **Configure**.
 | Battery capacity | `10240` Wh | Usable capacity |
 | Minimum SOC | `20` % | The battery is never planned below this |
 | Safety margin | `1.0` kWh | Extra reserve kept above the minimum SOC when choosing the charge target, to absorb forecast errors (0 = off) |
+| Weekly full charge | Sunday | Night (the day the charge window starts) when the plan charges to 100% to recalibrate the battery; Off disables it |
 | Charge window start / end | `04:00` / `08:00` | When grid charging is allowed |
 | Grid charge power | `2000` W | Maximum charge power from the grid |
 | Off-peak / mid-peak / peak price | `0.1082` / `0.1681` / `0.2584` €/kWh | Energy prices per period |

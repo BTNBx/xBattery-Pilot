@@ -28,11 +28,13 @@ from .const import (
     CONF_PRICE_VAZIO,
     CONF_PV_ENERGY_SENSOR,
     CONF_PV_SCALING,
+    CONF_FULL_CHARGE_DAY,
     CONF_SAFETY_MARGIN,
     CONF_SOC_SENSOR,
     DEFAULTS,
     DOMAIN,
     FORECAST_DOMAINS,
+    FULL_CHARGE_DAYS,
 )
 
 
@@ -71,6 +73,13 @@ def _schema(hass: HomeAssistant, d: dict[str, Any]) -> vol.Schema:
             vol.Required(CONF_CAPACITY, default=d[CONF_CAPACITY]): _num(1000, 100000, 10, "Wh"),
             vol.Required(CONF_MIN_SOC, default=d[CONF_MIN_SOC]): _num(0, 100, 1, "%"),
             vol.Required(CONF_SAFETY_MARGIN, default=d[CONF_SAFETY_MARGIN]): _num(0, 10, 0.1, "kWh"),
+            vol.Required(CONF_FULL_CHARGE_DAY, default=d[CONF_FULL_CHARGE_DAY]): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=FULL_CHARGE_DAYS,
+                    translation_key=CONF_FULL_CHARGE_DAY,
+                    mode=selector.SelectSelectorMode.DROPDOWN,
+                )
+            ),
             vol.Required(CONF_CHARGE_START, default=d[CONF_CHARGE_START]): selector.TimeSelector(),
             vol.Required(CONF_CHARGE_END, default=d[CONF_CHARGE_END]): selector.TimeSelector(),
             vol.Required(CONF_CHARGE_POWER, default=d[CONF_CHARGE_POWER]): _num(100, 20000, 50, "W"),

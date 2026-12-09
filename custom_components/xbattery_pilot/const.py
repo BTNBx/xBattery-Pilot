@@ -16,6 +16,8 @@ CONF_PRICE_VAZIO = "price_vazio"
 CONF_PRICE_CHEIAS = "price_cheias"
 CONF_PRICE_PONTA = "price_ponta"
 CONF_SAFETY_MARGIN = "safety_margin_kwh"
+CONF_FULL_CHARGE_DAY = "full_charge_day"
+FULL_CHARGE_DAYS = ["off", "mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 
 DEFAULTS = {
     CONF_SOC_SENSOR: "sensor.deye_battery",
@@ -31,6 +33,7 @@ DEFAULTS = {
     CONF_PRICE_CHEIAS: 0.1681,
     CONF_PRICE_PONTA: 0.2584,
     CONF_SAFETY_MARGIN: 1.0,
+    CONF_FULL_CHARGE_DAY: "sun",
 }
 
 FORECAST_DOMAINS = ("forecast_solar", "solcast_solar", "open_meteo_solar_forecast")
@@ -48,7 +51,7 @@ HISTORY_DAYS = 14
 # Automatic solar calibration: actual / forecast over the last days
 PV_CALIBRATION_DAYS = 7
 PV_CALIBRATION_MIN_DAYS = 3
-PV_FACTOR_MIN = 0.7
+PV_FACTOR_MIN = 0.5
 PV_FACTOR_MAX = 1.3
 # During the charge window the target is locked; it only rises if a new plan
 # asks for at least this many percentage points more
