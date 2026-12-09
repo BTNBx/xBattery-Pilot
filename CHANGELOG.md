@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.7.0]
+
+### Added
+- Card: `pause_entity` option. With an `input_boolean` set, the footer shows a Pause / Resume button and "control paused" while it is on.
+- Example automation: pause switch (`input_boolean.xbattery_pilot_pause`) that leaves the inverter alone while on, so manual changes are not undone.
+- Example automation: emergency charge outside the window when the SOC drops below 15%, up to 25%, with a notification.
+
 ## [0.6.1]
 
 ### Changed

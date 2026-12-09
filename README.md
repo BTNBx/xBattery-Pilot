@@ -123,6 +123,7 @@ type: custom:xbattery-pilot-card
 | `show_version` | `true` | Show the installed version next to the title |
 | `history_hours` | `6` | Chart: hours of actual SOC drawn before "now", next to the plan (0 = off) |
 | `control_entity` | | The automation that applies the plan to the inverter (e.g. the [example automation](#inverter-control-deye--solarman)); the footer then shows whether control is on and when it is charging or holding |
+| `pause_entity` | | An `input_boolean` (or switch) that pauses the control automation; the footer then shows a Pause / Resume button |
 | `title` | `xBattery Pilot` | Card title |
 
 
@@ -144,6 +145,11 @@ The integration only plans. This automation applies the plan to a Deye inverter 
 - **Anything else:** every programme goes back to the inverter's low SOC with charging `Disabled`, and battery grid charging off.
 
 It checks every 2 minutes and only writes what differs, so a write the inverter missed is retried. While the plan sensor is unavailable (for example during a restart) it does nothing, so the inverter keeps its settings. Adjust the entity IDs to your Solarman setup and turn off any other automation that writes the same programmes.
+
+Two safety extras:
+
+- **Pause**: while `input_boolean.xbattery_pilot_pause` is on, the automation leaves the inverter alone, so you can change it by hand. Create the helper under **Settings → Devices & services → Helpers → Toggle** and set it as `pause_entity` on the card to get a Pause button.
+- **Emergency charge**: outside the charge window, if the SOC drops below 15% (for example after the BMS corrects a drifted SOC), it charges from the grid up to 25% and posts a notification.
 
 The automation is in [docs/deye-automation.yaml](docs/deye-automation.yaml). Paste it in **Settings → Automations → Create → ⋮ → Edit in YAML**.
 

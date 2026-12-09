@@ -1,4 +1,4 @@
-const BP_VERSION = "0.6.1";
+const BP_VERSION = "0.7.0";
 
 // Sora font, served by the integration (SIL Open Font License).
 (() => {
@@ -116,6 +116,9 @@ const BP_I18N = {
     chargingNow: "charging → {v}%",
     holdingNow: "holding {v}%",
     controlOff: "control off",
+    paused: "control paused",
+    pause: "Pause",
+    resume: "Resume",
     actual: "actual",
     vazio: "Off-peak",
     cheias: "Mid-peak",
@@ -219,6 +222,9 @@ const BP_I18N = {
     chargingNow: "a carregar → {v}%",
     holdingNow: "a manter {v}%",
     controlOff: "controlo desligado",
+    paused: "controlo em pausa",
+    pause: "Pausar",
+    resume: "Retomar",
     actual: "real",
     vazio: "Vazio",
     cheias: "Cheias",
@@ -328,6 +334,7 @@ class XBatteryPilotCard extends HTMLElement {
     const ids = [this._planId(), ...BP_KEYS.map((k) => this._e(k))];
     if (socId) ids.push(socId);
     if (this._config.control_entity) ids.push(this._config.control_entity);
+    if (this._config.pause_entity) ids.push(this._config.pause_entity);
     if (socId && Number(this._config.history_hours) > 0 && Date.now() - this._histAt > 300000) {
       this._histAt = Date.now();
       this._loadHistory(socId);
@@ -867,6 +874,14 @@ class XBatteryPilotCard extends HTMLElement {
       <span><i class="sq" style="background:var(--bp-${g.periods[i]})"></i>${this._t(g.periods[i])} · ${this._n(r.price, 4)} €/kWh</span></div>`;
   }
 
+  _togglePause() {
+    const id = this._config.pause_entity;
+    if (!id || !this._hass) return;
+    const domain = id.split(".")[0];
+    const svc = ["input_boolean", "switch"].includes(domain) ? domain : "homeassistant";
+    this._hass.callService(svc, "toggle", { entity_id: id });
+  }
+
   _bind() {
     const svg = this.shadowRoot.querySelector("svg.chart");
     if (!svg || !this._geo) return;
@@ -945,6 +960,12 @@ class XBatteryPilotCard extends HTMLElement {
         .foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--secondary-text-color); padding-top: 9px; border-top: 1px solid rgba(127,127,127,.18); }
         .good { color: var(--bp-pv); }
         .bad { color: var(--bp-cheias); }
+        .warn { color: #FF9F0A; font-weight: 600; }
+        .foot .fr { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        button.pz { display: inline-flex; align-items: center; gap: 4px; font: inherit; font-size: 11px; font-weight: 600; color: var(--primary-text-color); background: rgba(127,127,127,.14); border: 1px solid rgba(127,127,127,.22); border-radius: 999px; padding: 3px 10px 3px 6px; cursor: pointer; }
+        button.pz:hover { background: rgba(127,127,127,.24); }
+        button.pz.on { color: #FF9F0A; background: rgba(255,159,10,.14); border-color: rgba(255,159,10,.4); }
+        button.pz ha-icon { --mdc-icon-size: 16px; }
         .err { padding: 16px; color: var(--error-color, #FF453A); font-size: 13px; }
       </style>`;
 
@@ -1051,16 +1072,24 @@ class XBatteryPilotCard extends HTMLElement {
       else if (inWindow && charging) modeTxt = this._t(hold ? "holdingNow" : "chargingNow", { v: Math.round(target) });
       else modeTxt = this._t("control");
     }
+    const pz = this._config.pause_entity ? this._hass.states[this._config.pause_entity] : null;
+    const paused = pz?.state === "on";
+    if (paused) modeTxt = `<span class="warn">${this._t("paused")}</span>`;
+    const pauseBtn = pz
+      ? `<button class="pz${paused ? " on" : ""}" title="${this._esc(this._t(paused ? "resume" : "pause"))}"><ha-icon icon="${paused ? "mdi:play-circle-outline" : "mdi:pause-circle-outline"}"></ha-icon>${this._esc(this._t(paused ? "resume" : "pause"))}</button>`
+      : "";
 
     this._body(style).innerHTML = `
         ${banner}
         <div class="body">
           ${body}
-          <div class="foot"><span>${accTxt}</span><span>${updTxt} · ${modeTxt}</span></div>
+          <div class="foot"><span>${accTxt}</span><span class="fr">${updTxt} · ${modeTxt}${pauseBtn}</span></div>
         </div>
       `;
 
     this.shadowRoot.querySelectorAll("button.sh").forEach((b) => b.addEventListener("click", () => this._toggle(b.dataset.sec)));
+    const pb = this.shadowRoot.querySelector("button.pz");
+    if (pb) pb.addEventListener("click", () => this._togglePause());
     if (chartOpen) {
       this._select(null);
       this._bind();
@@ -1074,6 +1103,7 @@ const BP_EDITOR_LABELS = {
     title: "Title",
     entity: "Plan entity (leave empty to find it automatically)",
     control_entity: "Inverter control automation",
+    pause_entity: "Pause switch (input_boolean, shows a Pause button)",
     language: "Language",
     history_hours: "Chart: hours of actual SOC before now (0 = off)",
     show_why: "Show why",
@@ -1088,6 +1118,7 @@ const BP_EDITOR_LABELS = {
     title: "Título",
     entity: "Entidade do plano (vazio para a encontrar sozinho)",
     control_entity: "Automação que controla o inversor",
+    pause_entity: "Interruptor de pausa (input_boolean, mostra um botão Pausar)",
     language: "Língua",
     history_hours: "Gráfico: horas de SOC real antes de agora (0 = desligado)",
     show_why: "Mostrar o porquê",
@@ -1136,6 +1167,7 @@ class XBatteryPilotCardEditor extends HTMLElement {
       },
       { name: "entity", selector: { entity: { domain: "sensor", integration: "xbattery_pilot" } } },
       { name: "control_entity", selector: { entity: { domain: "automation" } } },
+      { name: "pause_entity", selector: { entity: { domain: ["input_boolean", "switch"] } } },
       { name: "history_hours", selector: { number: { min: 0, max: 24, step: 1, mode: "slider" } } },
       {
         type: "grid",

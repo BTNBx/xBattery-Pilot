@@ -9,6 +9,11 @@ triggers:
   - trigger: homeassistant
     event: start
 conditions:
+  # Pause switch: while it is on the automation leaves the inverter alone (create it under
+  # Settings > Devices & services > Helpers > Toggle, or remove this condition)
+  - condition: state
+    entity_id: input_boolean.xbattery_pilot_pause
+    state: "off"
   # Do nothing while the plan is unavailable (restart or reload); the inverter keeps its settings
   - condition: not
     conditions:
@@ -22,15 +27,34 @@ actions:
       ws: "{{ state_attr('sensor.xbattery_pilot_plan', 'window_start') }}"
       we: "{{ state_attr('sensor.xbattery_pilot_plan', 'window_end') }}"
       target: "{{ state_attr('sensor.xbattery_pilot_plan', 'target_soc') | int(0) }}"
+      soc_now: "{{ states(state_attr('sensor.xbattery_pilot_plan', 'soc_entity') or 'sensor.deye_battery') | float(50) }}"
+      # Emergency charge outside the window: starts below 15% and keeps going up to 25%
+      emerg_start: 15
+      emerg_stop: 25
   - variables:
-      charge: "{{ ws is not none and we is not none and as_datetime(ws) <= now() < as_datetime(we) and target > 0 }}"
+      plan_charge: "{{ ws is not none and we is not none and as_datetime(ws) <= now() < as_datetime(we) and target > 0 }}"
   - variables:
-      soc: "{{ target if charge else states('number.deye_battery_low_soc') | int(20) }}"
-      mode: "{{ 'Grid' if charge else 'Disabled' }}"
+      emerg_active: "{{ not plan_charge and is_state('switch.deye_battery_grid_charging', 'on') }}"
+  - variables:
+      emergency: "{{ not plan_charge and (soc_now < emerg_start or (emerg_active and soc_now < emerg_stop)) }}"
+  - variables:
+      charge: "{{ plan_charge or emergency }}"
+      soc: >-
+        {% if plan_charge %}{{ target }}{% elif emergency %}{{ emerg_stop }}{% else %}{{ states('number.deye_battery_low_soc') | int(20) }}{% endif %}
+      mode: "{{ 'Grid' if (plan_charge or emergency) else 'Disabled' }}"
       # Grid charge current from the planned charge power and the battery voltage
       current: >-
         {{ [[(state_attr('sensor.xbattery_pilot_plan', 'charge_power_w') | float(2000))
              / (states('sensor.deye_battery_voltage') | float(52)), 10] | max, 100] | min | round(0) | int }}
+  - if:
+      - condition: template
+        value_template: "{{ emergency and not emerg_active }}"
+    then:
+      - action: persistent_notification.create
+        data:
+          title: xBattery Pilot
+          notification_id: xbattery_pilot_emergency
+          message: "Emergency charge: SOC at {{ soc_now | round(0) }}%, charging from the grid up to {{ emerg_stop }}%."
   - if:
       - condition: template
         value_template: "{{ charge and states('number.deye_battery_grid_charging_current') | int(0) != current }}"
