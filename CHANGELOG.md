@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.6.1]
+
+### Changed
+- Back to the 0.5.2 card look: banner colour by decision (purple charge, blue hold, green no charge), theme background and text colours, chevrons on every section, chart on by default. The Why fix and the richer timeline are kept.
+
 ## [0.6.0]
 
 ### Added

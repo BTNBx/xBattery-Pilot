@@ -1,4 +1,4 @@
-const BP_VERSION = "0.6.0";
+const BP_VERSION = "0.6.1";
 
 // Sora font, served by the integration (SIL Open Font License).
 (() => {
@@ -897,12 +897,12 @@ class XBatteryPilotCard extends HTMLElement {
           --bp-cheias: #F59E0B;
           --bp-ponta: #E11D48;
         }
-        ha-card { display: block; padding: 0; overflow: hidden; background: #0f1428; color: #e8ecf4; --primary-text-color: #f1f4fa; --secondary-text-color: #a9b4c8; border-radius: 24px; font-family: "XBP Sora", var(--ha-font-family-body, var(--paper-font-body1_-_font-family, Roboto)), sans-serif; }
+        ha-card { padding: 0; overflow: hidden; font-family: "XBP Sora", var(--ha-font-family-body, var(--paper-font-body1_-_font-family, Roboto)), sans-serif; }
         ha-card button { font-family: inherit; }
         .banner { padding: 14px 14px 14px 18px; color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
         .banner.charge { background: linear-gradient(135deg, #5b3fd6 0%, #7c5cf0 55%, #9a7cff 100%); }
-        .banner.hold { background: linear-gradient(135deg, #5b3fd6 0%, #7c5cf0 55%, #9a7cff 100%); }
-        .banner.idle { background: linear-gradient(135deg, #5b3fd6 0%, #7c5cf0 55%, #9a7cff 100%); }
+        .banner.hold { background: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 55%, #60a5fa 100%); }
+        .banner.idle { background: linear-gradient(135deg, #0f766e 0%, #14968a 55%, #2bb5a5 100%); }
         .bl { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
         .kicker { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: .04em; opacity: .92; }
         .kicker ha-icon { --mdc-icon-size: 13px; }
@@ -911,7 +911,9 @@ class XBatteryPilotCard extends HTMLElement {
         .bsub { font-size: 12.5px; }
         .chips { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
         .chip { font-size: 12px; font-weight: 600; color: #2a1a7a; background: #fff; border-radius: 999px; padding: 3px 10px; }
-                .cost { font-size: 11.5px; opacity: .95; }
+        .banner.hold .chip { color: #1e3a8a; }
+        .banner.idle .chip { color: #134e4a; }
+        .cost { font-size: 11.5px; opacity: .95; }
         .ring { width: 100px; height: 92px; flex-shrink: 0; display: block; }
         .body { padding: 12px 18px 14px; display: flex; flex-direction: column; gap: 12px; }
         .sec { display: flex; flex-direction: column; gap: 8px; }
@@ -919,7 +921,7 @@ class XBatteryPilotCard extends HTMLElement {
         button.sh:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; border-radius: 4px; }
         button.sh ha-icon { --mdc-icon-size: 18px; transition: transform .2s; }
         button.sh[aria-expanded="false"] ha-icon { transform: rotate(-90deg); }
-        .why { display: flex; gap: 10px; align-items: center; font-size: 12.5px; line-height: 1.35; color: #d3d9e6; }
+        .why { display: flex; gap: 10px; align-items: center; font-size: 12.5px; line-height: 1.35; color: var(--primary-text-color); }
         .num { width: 20px; height: 20px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; color: var(--c); background: color-mix(in srgb, var(--c) 20%, transparent); }
         .ev { display: flex; gap: 10px; min-height: 28px; }
         .ev:last-child { min-height: 18px; }
@@ -929,7 +931,7 @@ class XBatteryPilotCard extends HTMLElement {
         .ev.now .d { width: 11px; height: 11px; background: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 30%, transparent); }
         .ev .ln { flex: 1; width: 2px; background: var(--c); opacity: .45; margin-top: 3px; }
         .ev:last-child .ln { display: none; }
-        .ev .x { flex: 1; font-size: 13px; color: #d3d9e6; padding-top: 1px; }
+        .ev .x { flex: 1; font-size: 13px; color: var(--primary-text-color); padding-top: 1px; }
         .ev.now .x, .ev.now .t { font-weight: 600; color: var(--primary-text-color); }
         .ev .s { font-size: 13px; font-weight: 700; color: var(--bp-soc); padding-top: 1px; white-space: nowrap; }
         svg.chart { width: 100%; height: auto; display: block; touch-action: pan-y; color: var(--primary-text-color); }
@@ -1007,7 +1009,7 @@ class XBatteryPilotCard extends HTMLElement {
 
     // sections
     const head = (key, label) =>
-      `<button class="sh" data-sec="${key}" aria-expanded="${sec[key] ? "true" : "false"}"><span>${this._esc(label)}</span>${key === "chart" ? `<ha-icon icon="mdi:chevron-down"></ha-icon>` : ""}</button>`;
+      `<button class="sh" data-sec="${key}" aria-expanded="${sec[key] ? "true" : "false"}"><span>${this._esc(label)}</span><ha-icon icon="mdi:chevron-down"></ha-icon></button>`;
     let body = "";
     if (!compact && this._config.show_why !== false) {
       const list = sec.why
@@ -1027,8 +1029,8 @@ class XBatteryPilotCard extends HTMLElement {
         : "";
       body += `<div class="sec">${head("next", this._t("secNext"))}${list}</div>`;
     }
-    const chartOpen = !compact && this._config.show_chart === true && rows.length && sec.chart;
-    if (!compact && this._config.show_chart === true && rows.length) {
+    const chartOpen = !compact && this._config.show_chart !== false && rows.length && sec.chart;
+    if (!compact && this._config.show_chart !== false && rows.length) {
       body += `<div class="sec">${head("chart", this._t("secChart"))}${chartOpen ? `${this._chart(rows, a, target, hold)}<div class="info"></div>` : ""}</div>`;
     }
     if (!rows.length) body += `<div class="err">${this._t("noPlan")}</div>`;
@@ -1076,7 +1078,7 @@ const BP_EDITOR_LABELS = {
     history_hours: "Chart: hours of actual SOC before now (0 = off)",
     show_why: "Show why",
     show_timeline: "Show what happens next",
-    show_chart: "Show the chart",
+    show_chart: "Show the chart (opens with a tap)",
     show_version: "Show the version next to the title",
     compact: "Compact mode (banner only)",
     background: "Background (CSS, e.g. #0f1729 or a gradient)",
@@ -1090,7 +1092,7 @@ const BP_EDITOR_LABELS = {
     history_hours: "Gráfico: horas de SOC real antes de agora (0 = desligado)",
     show_why: "Mostrar o porquê",
     show_timeline: "Mostrar o que vai acontecer",
-    show_chart: "Mostrar o gráfico",
+    show_chart: "Mostrar o gráfico (abre com um toque)",
     show_version: "Mostrar a versão ao lado do título",
     compact: "Modo compacto (só o banner)",
     background: "Fundo (CSS, ex.: #0f1729 ou um gradiente)",
@@ -1174,7 +1176,7 @@ class XBatteryPilotCardEditor extends HTMLElement {
       history_hours: 6,
       show_why: true,
       show_timeline: true,
-      show_chart: false,
+      show_chart: true,
       show_version: true,
       ...this._config,
     };
