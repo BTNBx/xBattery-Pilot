@@ -18,6 +18,8 @@ CONF_PRICE_PONTA = "price_ponta"
 CONF_SAFETY_MARGIN = "safety_margin_kwh"
 CONF_FULL_CHARGE_DAY = "full_charge_day"
 FULL_CHARGE_DAYS = ["off", "mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+FULL_CHARGE_EVERY_DAYS = 6
+FULL_SOC = 99
 
 DEFAULTS = {
     CONF_SOC_SENSOR: "sensor.deye_battery",

@@ -20,6 +20,8 @@ from .const import (
     PV_CALIBRATION_MIN_DAYS,
     PV_FACTOR_MAX,
     FULL_CHARGE_DAYS,
+    FULL_CHARGE_EVERY_DAYS,
+    FULL_SOC,
     PV_FACTOR_MIN,
     TARGET_LOCK_STEP,
     CONF_CAPACITY,
@@ -210,6 +212,7 @@ class XBatteryPilotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
         self._pred: dict[str, dict[str, float]] | None = None
         self._lock: dict[str, Any] | None = None
+        self._last_full: str | None = None
 
     @property
     def cfg(self) -> dict[str, Any]:
@@ -296,7 +299,35 @@ class XBatteryPilotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return sum(max(float(r.get("change") or 0), 0.0) for r in rows)
 
     def _save(self) -> None:
-        self._store.async_delay_save(lambda: {"pred": self._pred, "lock": self._lock}, 60)
+        self._store.async_delay_save(
+            lambda: {"pred": self._pred, "lock": self._lock, "last_full": self._last_full}, 60
+        )
+
+    async def _last_full_seen(self, cfg: dict[str, Any], now: datetime, soc_pct: float) -> datetime | None:
+        """Last time the battery reached 100%, from the store or the SOC statistics."""
+        if soc_pct >= FULL_SOC:
+            self._last_full = now.isoformat()
+            self._save()
+        if self._last_full is None:
+            sid = cfg[CONF_SOC_SENSOR]
+            stats = await get_instance(self.hass).async_add_executor_job(
+                statistics_during_period,
+                self.hass,
+                now - timedelta(days=FULL_CHARGE_EVERY_DAYS),
+                now,
+                {sid},
+                "hour",
+                None,
+                {"max"},
+            )
+            hits = [r for r in stats.get(sid, []) if (r.get("max") or 0) >= FULL_SOC]
+            if hits:
+                st = hits[-1]["start"]
+                if isinstance(st, (int, float)):
+                    st = dt_util.utc_from_timestamp(st)
+                self._last_full = dt_util.as_local(st).isoformat()
+                self._save()
+        return datetime.fromisoformat(self._last_full) if self._last_full else None
 
     async def _pv_factor(self, cfg: dict[str, Any], today: date) -> float:
         """Automatic solar correction: actual / forecast over the last complete days.
@@ -344,6 +375,7 @@ class XBatteryPilotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             data = await self._store.async_load()
             self._pred = (data or {}).get("pred", {})
             self._lock = (data or {}).get("lock")
+            self._last_full = (data or {}).get("last_full")
 
         tomorrow = today + timedelta(days=1)
         pv_day = sum(v for (d, _), v in pv.items() if d == tomorrow) * scaling
@@ -392,6 +424,7 @@ class XBatteryPilotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             data = await self._store.async_load()
             self._pred = (data or {}).get("pred", {})
             self._lock = (data or {}).get("lock")
+            self._last_full = (data or {}).get("last_full")
         pv_factor = await self._pv_factor(cfg, now.date())
 
         slots: list[Slot] = []
@@ -431,6 +464,10 @@ class XBatteryPilotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # Weekly full charge: the BMS recalibrates its SOC reading at 100%.
         day = cfg.get(CONF_FULL_CHARGE_DAY, "off")
         full = day in FULL_CHARGE_DAYS[1:] and FULL_CHARGE_DAYS.index(day) - 1 == ws.weekday()
+        # Skip it when the battery already reached 100% (e.g. from the sun) in the last days.
+        last_full = await self._last_full_seen(cfg, now, soc_pct)
+        if full and last_full and ws - last_full < timedelta(days=FULL_CHARGE_EVERY_DAYS):
+            full = False
         if full and best.target_soc < 100:
             best = simulate(slots, soc_pct / 100 * bat.capacity_wh, bat, 100, prices[VAZIO], keep_rows=True)
         # Lock the target during the charge window so the inverter is not rewritten

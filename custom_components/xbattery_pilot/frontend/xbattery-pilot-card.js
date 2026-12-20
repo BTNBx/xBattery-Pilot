@@ -1,4 +1,4 @@
-const BP_VERSION = "0.7.0";
+const BP_VERSION = "0.7.1";
 
 // Sora font, served by the integration (SIL Open Font License).
 (() => {

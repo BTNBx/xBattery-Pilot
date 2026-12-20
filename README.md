@@ -18,7 +18,7 @@ It answers one question every night: **how far should the battery be charged fro
 - **SOC simulation** in 30-minute steps with charge/discharge efficiency, minimum SOC and grid-charge power limits
 - **Cost optimisation:** picks the target SOC (5 % steps) that minimises the cost of grid energy across off-peak / mid-peak / peak periods, built for **zero-export** systems (surplus solar is curtailed, not sold)
 - **Safety margin:** keeps an extra reserve (default 1 kWh) above the minimum SOC to absorb forecast errors
-- **Weekly full charge:** one night a week (Sunday by default) charges to 100% so the BMS recalibrates its SOC reading
+- **Weekly full charge:** one night a week (Sunday by default) charges to 100% so the BMS recalibrates its SOC reading (skipped if the battery already reached 100% in the last 6 days)
 - **Plain-language reason** for every decision (e.g. *"Avoids 3.1 kWh of mid-peak/peak grid"*)
 - **Forecast accuracy tracking:** stores the day-ahead forecast and reports yesterday's solar and consumption deviation
 - **Lovelace card** with the plan chart, actual SOC history, coloured tiles, a plain-language summary and a visual editor (English / Portuguese)

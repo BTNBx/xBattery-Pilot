@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.7.1]
+
+### Changed
+- The weekly full charge is skipped when the battery already reached 100% in the last 6 days (for example on a sunny day), since the BMS has just recalibrated.
+
 ## [0.7.0]
 
 ### Added
