@@ -34,14 +34,38 @@ actions:
   - variables:
       plan_charge: "{{ ws is not none and we is not none and as_datetime(ws) <= now() < as_datetime(we) and target > 0 }}"
   - variables:
-      emerg_active: "{{ not plan_charge and is_state('switch.deye_battery_grid_charging', 'on') }}"
+      # An emergency charge is under way when the six programmes are in Grid at its SOC
+      emerg_active: >-
+        {% set ns = namespace(n=0) %}
+        {% for i in range(1, 7) if states('number.deye_program_' ~ i ~ '_soc') | int(-1) == emerg_stop
+            and is_state('select.deye_program_' ~ i ~ '_charging', 'Grid') %}
+          {% set ns.n = ns.n + 1 %}
+        {% endfor %}
+        {{ not plan_charge and ns.n == 6 }}
   - variables:
       emergency: "{{ not plan_charge and (soc_now < emerg_start or (emerg_active and soc_now < emerg_stop)) }}"
   - variables:
       charge: "{{ plan_charge or emergency }}"
-      soc: >-
-        {% if plan_charge %}{{ target }}{% elif emergency %}{{ emerg_stop }}{% else %}{{ states('number.deye_battery_low_soc') | int(20) }}{% endif %}
-      mode: "{{ 'Grid' if (plan_charge or emergency) else 'Disabled' }}"
+      soc_low: "{{ states('number.deye_battery_low_soc') | int(20) }}"
+      # Only the programmes the inverter runs during the window (from its own programme times)
+      # get the target. The others always stay at the low SOC, so the inverter leaves the charge
+      # by itself when the window ends, even if Home Assistant stops in the middle of it.
+      window_programmes: >-
+        {% set ns = namespace(p=[], t=[]) %}
+        {% for i in range(1, 7) %}
+          {% set ns.t = ns.t + [states('time.deye_program_' ~ i ~ '_time')[:5]] %}
+        {% endfor %}
+        {% if plan_charge and ns.t | select('match', '^[0-2][0-9]:[0-5][0-9]$') | list | count == 6 %}
+          {% set start = as_datetime(ws) | as_local %}
+          {% for k in range(((as_datetime(we) - as_datetime(ws)).total_seconds() / 300) | int) %}
+            {% set hm = (start + timedelta(minutes=5 * k)).strftime('%H:%M') %}
+            {% set running = (ns.t | select('le', hm) | list or ns.t) | max %}
+            {% for i in range(1, 7) if ns.t[i - 1] == running and i not in ns.p %}
+              {% set ns.p = ns.p + [i] %}
+            {% endfor %}
+          {% endfor %}
+        {% endif %}
+        {{ ns.p or [1, 2, 3, 4, 5, 6] }}
       # Grid charge current from the planned charge power and the battery voltage
       current: >-
         {{ [[(state_attr('sensor.xbattery_pilot_plan', 'charge_power_w') | float(2000))
@@ -64,9 +88,16 @@ actions:
           entity_id: number.deye_battery_grid_charging_current
         data:
           value: "{{ current }}"
+      - delay:
+          seconds: 2
   - repeat:
       for_each: [1, 2, 3, 4, 5, 6]
       sequence:
+        - variables:
+            use: "{{ emergency or (plan_charge and repeat.item in window_programmes) }}"
+        - variables:
+            soc: "{{ soc_low if not use else emerg_stop if emergency else target }}"
+            mode: "{{ 'Grid' if use else 'Disabled' }}"
         - if:
             - condition: template
               value_template: "{{ states('number.deye_program_' ~ repeat.item ~ '_soc') | int(-1) != soc | int }}"

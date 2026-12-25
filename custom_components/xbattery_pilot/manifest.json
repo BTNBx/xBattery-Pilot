@@ -1,7 +1,7 @@
 {
   "domain": "xbattery_pilot",
   "name": "xBattery Pilot",
-  "after_dependencies": ["forecast_solar", "lovelace"],
+  "after_dependencies": ["forecast_solar", "lovelace", "open_meteo_solar_forecast", "solcast_solar"],
   "codeowners": ["@BTNBx"],
   "config_flow": true,
   "dependencies": ["http", "recorder"],
@@ -10,5 +10,5 @@
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/BTNBx/xbattery-pilot/issues",
   "requirements": [],
-  "version": "0.7.1"
+  "version": "0.8.0"
 }

@@ -21,20 +21,24 @@ FULL_CHARGE_DAYS = ["off", "mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 FULL_CHARGE_EVERY_DAYS = 6
 FULL_SOC = 99
 
+# Suggested in the form; the solar production sensor is optional
+DEFAULT_PV_ENERGY_SENSOR = "sensor.deye_today_production"
+
 DEFAULTS = {
     CONF_SOC_SENSOR: "sensor.deye_battery",
     CONF_LOAD_SENSOR: "sensor.deye_load_l1_power",
-    CONF_PV_ENERGY_SENSOR: "sensor.deye_today_production",
     CONF_CAPACITY: 10240,
     CONF_MIN_SOC: 20,
-    CONF_CHARGE_START: "04:00:00",
-    CONF_CHARGE_END: "08:00:00",
+    # Inside the off-peak hours of every day of the week
+    CONF_CHARGE_START: "02:00:00",
+    CONF_CHARGE_END: "07:00:00",
     CONF_CHARGE_POWER: 2000,
     CONF_PV_SCALING: 1.0,
-    CONF_PRICE_VAZIO: 0.1082,
-    CONF_PRICE_CHEIAS: 0.1681,
-    CONF_PRICE_PONTA: 0.2584,
-    CONF_SAFETY_MARGIN: 1.0,
+    # EDA (Azores), BTN tri-hourly, from 1 January 2027 (ERSE Directive 7/2026, before VAT)
+    CONF_PRICE_VAZIO: 0.1176,
+    CONF_PRICE_CHEIAS: 0.1734,
+    CONF_PRICE_PONTA: 0.2730,
+    CONF_SAFETY_MARGIN: 0.0,
     CONF_FULL_CHARGE_DAY: "sun",
 }
 
@@ -55,6 +59,17 @@ PV_CALIBRATION_DAYS = 7
 PV_CALIBRATION_MIN_DAYS = 3
 PV_FACTOR_MIN = 0.5
 PV_FACTOR_MAX = 1.3
+# From this SOC on the inverter may be cutting the solar production (no export), so
+# those hours do not count when the forecast is compared with the real production
+PV_FULL_SOC = 97
+# Less than this forecast or produced in a day (kWh) says nothing about the forecast
+PV_MIN_KWH = 0.2
+# Solar scenarios used to choose the target: actual / forecast of each of the last
+# HISTORY_DAYS days, or the default spread until there are enough of them
+SCENARIO_MIN_DAYS = 5
+SCENARIO_MIN = 0.2
+SCENARIO_MAX = 3.0
+SCENARIO_DEFAULT = (0.6, 0.85, 1.0, 1.2, 1.5)
 # During the charge window the target is locked; it only rises if a new plan
 # asks for at least this many percentage points more
 TARGET_LOCK_STEP = 10

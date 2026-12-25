@@ -9,13 +9,13 @@
         "title": "xBattery Pilot",
         "data": {
           "soc_sensor": "Sensor SOC da bateria (%)",
-          "load_sensor": "Sensor de consumo da casa (W)",
-          "pv_energy_sensor": "Sensor de produção solar diária (kWh)",
+          "load_sensor": "Sensor de consumo da casa (W ou kW)",
+          "pv_energy_sensor": "Sensor de produção solar diária (kWh, opcional)",
           "forecast_entry": "Previsão solar",
           "pv_scaling": "Fator de correção solar",
           "capacity_wh": "Capacidade da bateria",
           "min_soc": "SOC mínimo",
-          "safety_margin_kwh": "Margem de segurança (reserva acima do SOC mínimo)",
+          "safety_margin_kwh": "Reserva extra acima do SOC mínimo",
           "charge_start": "Início da janela de carga",
           "charge_end": "Fim da janela de carga",
           "charge_power_w": "Potência de carga pela rede",
@@ -25,6 +25,8 @@
           "full_charge_day": "Carga a 100% uma vez por semana (calibra a bateria)"
         },
         "data_description": {
+          "pv_energy_sensor": "Serve para corrigir a previsão solar com a produção real. Sem ele, a previsão é usada tal como vem.",
+          "safety_margin_kwh": "Normalmente 0: o plano já conta com os erros da previsão solar dos últimos 14 dias.",
           "full_charge_day": "Dia em que a janela de carga começa. Carrega até 100% nessa noite."
         }
       }
@@ -36,13 +38,13 @@
         "title": "xBattery Pilot",
         "data": {
           "soc_sensor": "Sensor SOC da bateria (%)",
-          "load_sensor": "Sensor de consumo da casa (W)",
-          "pv_energy_sensor": "Sensor de produção solar diária (kWh)",
+          "load_sensor": "Sensor de consumo da casa (W ou kW)",
+          "pv_energy_sensor": "Sensor de produção solar diária (kWh, opcional)",
           "forecast_entry": "Previsão solar",
           "pv_scaling": "Fator de correção solar",
           "capacity_wh": "Capacidade da bateria",
           "min_soc": "SOC mínimo",
-          "safety_margin_kwh": "Margem de segurança (reserva acima do SOC mínimo)",
+          "safety_margin_kwh": "Reserva extra acima do SOC mínimo",
           "charge_start": "Início da janela de carga",
           "charge_end": "Fim da janela de carga",
           "charge_power_w": "Potência de carga pela rede",
@@ -52,6 +54,8 @@
           "full_charge_day": "Carga a 100% uma vez por semana (calibra a bateria)"
         },
         "data_description": {
+          "pv_energy_sensor": "Serve para corrigir a previsão solar com a produção real. Sem ele, a previsão é usada tal como vem.",
+          "safety_margin_kwh": "Normalmente 0: o plano já conta com os erros da previsão solar dos últimos 14 dias.",
           "full_charge_day": "Dia em que a janela de carga começa. Carrega até 100% nessa noite."
         }
       }

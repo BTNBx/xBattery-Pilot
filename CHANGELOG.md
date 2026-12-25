@@ -6,6 +6,37 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.8.0]
+
+If you use the example Deye automation, paste [the new version](docs/deye-automation.yaml) over yours: updating the integration does not change it. If you kept the old 1 kWh safety margin, set *Extra reserve* to 0 in the options.
+
+### Changed
+- The target now allows for how wrong the solar forecast has really been. Every target is tried with the forecast error of each of the last 14 days, and the one that costs the least on average wins. This replaces the fixed 1 kWh safety margin, which bought energy at night that the sun would have given for free. The margin stays as *Extra reserve*, 0 by default; existing installs keep their value.
+- Automatic solar calibration: hours with the battery at 97% or more no longer count. Without export the inverter cuts the production then, and the plan took it for less sun.
+- The solar calibration belongs to the forecast in use: after changing the forecast integration it starts over, instead of applying the old correction for up to 7 days.
+- The savings shown are the average over the same forecast errors.
+- *Hold X%*: the reason now says what it is for, keeping the battery for the expensive hours.
+- Defaults for new installs: charge window 02:00 to 07:00 (off-peak every day of the week) and the EDA prices from 1 January 2027.
+- The daily solar production sensor is optional.
+- Example automation: only the programmes that run during the charge window get the target. The inverter leaves the charge by itself when the window ends, even if Home Assistant or the plan stop in the middle of the night, and there are far fewer writes.
+- Card: the actual SOC history is only read while the chart is open.
+
+### Added
+- House load sensors in kW.
+- Plan attributes `reason_code`, `reason_value` and `solar_days`, and the length (`h`) of the half hour under way in `slots`.
+- Tests of the planner, the integration and the example automation.
+
+### Fixed
+- With a house load sensor in kW the plan read next to no consumption and never charged.
+- Yesterday's solar accuracy compared the real production with the forecast before the correction, not with the one the plan used.
+- The reason of the weekly full charge changed to another one when the battery got close to 100%.
+- Example automation: a planned charge that ended below 25% was taken for an emergency charge and went on after the window.
+- Card: the kWh outside off-peak in the banner cover the same 24 hours as the cost.
+- Card: false drop of solar and consumption at "now" in the chart, and unit labels over the axis values.
+
+### Removed
+- `dist/`: the card has been part of the integration since 0.4.2.
+
 ## [0.7.1]
 
 ### Changed
@@ -210,7 +241,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Sensors for the plan, target SOC, grid charge, forecast cost and savings, solar and consumption forecast, minimum SOC and curtailed solar.
 - Lovelace card `custom:xbattery-pilot-card`.
 
-[Unreleased]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.7.1...v0.8.0
+[0.7.1]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.7.0...v0.7.1
+[0.7.0]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.6.0...v0.7.0
+[0.6.0]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.5.6...v0.6.0
+[0.5.6]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.5.4...v0.5.6
+[0.5.4]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.5.2...v0.5.4
+[0.5.2]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.5.0...v0.5.2
 [0.5.0]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.4.3...v0.5.0
 [0.4.3]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/BTNBx/xBattery-Pilot/compare/v0.4.1...v0.4.2

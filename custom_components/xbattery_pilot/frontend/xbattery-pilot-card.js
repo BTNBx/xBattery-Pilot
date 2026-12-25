@@ -1,4 +1,4 @@
-const BP_VERSION = "0.7.1";
+const BP_VERSION = "0.8.0";
 
 // Sora font, served by the integration (SIL Open Font License).
 (() => {
@@ -23,18 +23,9 @@ const BP_I18N = {
     noPlan: "No plan available",
     window: "Window",
     savings: "forecast savings",
-    gridForecast: "Grid forecast",
-    includesCharge: "includes {v} kWh of charge",
     cost: "Cost forecast",
-    socAt: "SOC at {t}",
-    socStart: "SOC at window start",
-    solar: "Solar forecast",
     load: "Load forecast",
-    minSoc: "Minimum SOC",
-    curtailed: "Forecast curtailed solar",
     accEmpty: "Yesterday's accuracy: collecting data",
-    accYesterday: "Yesterday: solar {pv} · load {load}",
-    updated: "Updated",
     control: "controlling",
     readOnly: "read-only",
     chargeTo: "charge → {v}%",
@@ -84,32 +75,18 @@ const BP_I18N = {
     accAbove: "{v}% high",
     accExact: "on target",
     locked: "Target locked for this window",
-    progress: "{a}% → {b}%",
     eta: "ends ~{t}",
-    tomorrowAt: "{t} tomorrow",
     dNone: "No charge",
     dHold: "Hold {v}%",
     dCharge: "Charge to {v}%",
-    rHold: "Safety reserve: holds the battery at {v}% during the window and runs the house on off-peak grid",
+    rHold: "Keeps {v}% in the battery for the expensive hours: during the window the house runs on off-peak grid",
     rMargin: "Safety charge: keeps {v} kWh of reserve above the minimum",
+    rRisk: "The sun may fall short of the forecast: avoids buying up to {v} kWh at mid-peak and peak price",
     rFull: "Weekly charge to 100% to calibrate the battery",
     rAvoid: "Avoids buying {v} kWh from the grid at mid-peak and peak price",
     rCovered: "Solar and battery are enough for the house",
     rOffpeak: "The energy still needed comes from the grid at off-peak price, so charging the battery does not pay off",
     rSolar: "Charging does not pay off because the solar forecast fills the battery",
-    sNoCharge: "No grid charge tonight.",
-    sArrive: "The battery reaches {t} at {v}%.",
-    sCharge: "At {t} it starts charging from the grid to {v}% ({kwh} kWh) and should finish around {e}.",
-    sChargeNoEnd: "At {t} it starts charging from the grid to {v}% ({kwh} kWh).",
-    sHold: "From {a} to {b} it holds the battery at {v}% and the house runs on off-peak grid.",
-    sMin: "It drops to the {v}% minimum around {t}.",
-    sLow: "The lowest point is {v}% around {t}.",
-    sFull: "With {pv} kWh of solar the battery is full around {t}.",
-    sSolar: "With {pv} kWh of solar the battery climbs to {v}% around {t}.",
-    sGridOff: "In total it takes {g} kWh from the grid ({c} €), all off-peak.",
-    sGridPeak: "In total it takes {g} kWh from the grid ({c} €), {p} kWh of it outside off-peak.",
-    sNoGrid: "No grid is needed.",
-    sCurtail: "About {v} kWh of solar will have nowhere to go.",
     lSocPlan: "Planned SOC",
     reserve: "reserve",
     holdShort: "hold {v}%",
@@ -129,18 +106,9 @@ const BP_I18N = {
     noPlan: "Sem plano disponível",
     window: "Janela",
     savings: "poupança prevista",
-    gridForecast: "Rede prevista",
-    includesCharge: "inclui {v} kWh de carga",
     cost: "Custo previsto",
-    socAt: "SOC às {t}",
-    socStart: "SOC início carga",
-    solar: "Solar previsto",
     load: "Consumo previsto",
-    minSoc: "SOC mínimo",
-    curtailed: "Solar desperdiçado previsto",
     accEmpty: "Precisão de ontem: a recolher dados",
-    accYesterday: "Ontem: solar {pv} · consumo {load}",
-    updated: "Atualizado",
     control: "a controlar",
     readOnly: "só leitura",
     chargeTo: "carga → {v}%",
@@ -190,32 +158,18 @@ const BP_I18N = {
     accAbove: "{v}% acima",
     accExact: "certa",
     locked: "Alvo fixo nesta janela",
-    progress: "{a}% → {b}%",
     eta: "acaba ~{t}",
-    tomorrowAt: "{t} de amanhã",
     dNone: "Sem carga",
     dHold: "Manter {v}%",
     dCharge: "Carregar até {v}%",
-    rHold: "Reserva de segurança: segura a bateria em {v}% na janela e usa a rede em vazio",
+    rHold: "Guarda {v}% na bateria para as horas caras: na janela a casa usa a rede em vazio",
     rMargin: "Carga de segurança: mantém {v} kWh de reserva acima do mínimo",
+    rRisk: "O sol pode ficar abaixo da previsão: evita comprar até {v} kWh em cheias e ponta",
     rFull: "Carga semanal a 100% para calibrar a bateria",
     rAvoid: "Evita comprar {v} kWh à rede em cheias e ponta",
     rCovered: "O solar e a bateria chegam para a casa",
     rOffpeak: "A energia que falta vem toda da rede a preço de vazio, por isso não compensa carregar a bateria",
     rSolar: "Não compensa carregar porque o sol previsto enche a bateria",
-    sNoCharge: "Esta noite não carrega da rede.",
-    sArrive: "A bateria chega às {t} com {v}%.",
-    sCharge: "Às {t} começa a carregar da rede até {v}% ({kwh} kWh) e deve acabar por volta das {e}.",
-    sChargeNoEnd: "Às {t} começa a carregar da rede até {v}% ({kwh} kWh).",
-    sHold: "Das {a} às {b} segura a bateria nos {v}% e a casa usa a rede em vazio.",
-    sMin: "Desce até ao mínimo de {v}% por volta das {t}.",
-    sLow: "O ponto mais baixo é {v}% por volta das {t}.",
-    sFull: "Com {pv} kWh de solar, a bateria enche por volta das {t}.",
-    sSolar: "Com {pv} kWh de solar, a bateria sobe até {v}% por volta das {t}.",
-    sGridOff: "No total vai buscar {g} kWh à rede ({c} €), tudo em vazio.",
-    sGridPeak: "No total vai buscar {g} kWh à rede ({c} €), dos quais {p} kWh fora do vazio.",
-    sNoGrid: "Não precisa da rede.",
-    sCurtail: "Sobram cerca de {v} kWh de solar sem onde guardar.",
     lSocPlan: "SOC previsto",
     reserve: "reserva",
     holdShort: "manter {v}%",
@@ -231,37 +185,6 @@ const BP_I18N = {
     ponta: "Ponta",
   },
 };
-
-// Values read from the plan attributes (0.3.0+), with fallback to the old sensors.
-const BP_ATTRS = {
-  target_soc: "soc_alvo",
-  grid_forecast: "rede_prevista",
-  grid_charge: "carga_pela_rede",
-  cost: "custo_previsto",
-  savings: "poupanca_prevista",
-  pv_forecast: "solar_previsto",
-  load_forecast: "consumo_previsto",
-  soc_window_start: "soc_no_inicio_da_carga",
-  soc_min: "soc_minimo_previsto",
-  curtailed: "solar_desperdicado",
-  acc_pv: "desvio_solar_ontem",
-  acc_load: "desvio_consumo_ontem",
-};
-
-const BP_KEYS = [
-  "soc_alvo",
-  "rede_prevista",
-  "carga_pela_rede",
-  "custo_previsto",
-  "poupanca_prevista",
-  "solar_previsto",
-  "consumo_previsto",
-  "soc_no_inicio_da_carga",
-  "soc_minimo_previsto",
-  "solar_desperdicado",
-  "desvio_solar_ontem",
-  "desvio_consumo_ontem",
-];
 
 const W = 600;
 const H = 264;
@@ -313,10 +236,7 @@ class XBatteryPilotCard extends HTMLElement {
   }
 
   _a(k) {
-    const plan = this._hass.states[this._planId()];
-    const v = plan?.attributes?.[k];
-    if (v !== undefined) return v;
-    return BP_ATTRS[k] ? this._v(BP_ATTRS[k]) : null;
+    return this._hass.states[this._planId()]?.attributes?.[k] ?? null;
   }
 
   setConfig(config) {
@@ -331,14 +251,11 @@ class XBatteryPilotCard extends HTMLElement {
     this._hass = hass;
     const plan = hass.states[this._planId()];
     const socId = plan?.attributes?.soc_entity;
-    const ids = [this._planId(), ...BP_KEYS.map((k) => this._e(k))];
+    const ids = [this._planId()];
     if (socId) ids.push(socId);
     if (this._config.control_entity) ids.push(this._config.control_entity);
     if (this._config.pause_entity) ids.push(this._config.pause_entity);
-    if (socId && Number(this._config.history_hours) > 0 && Date.now() - this._histAt > 300000) {
-      this._histAt = Date.now();
-      this._loadHistory(socId);
-    }
+    this._refreshHistory();
     const sig = ids
       .map((id) => {
         const st = hass.states[id];
@@ -356,6 +273,19 @@ class XBatteryPilotCard extends HTMLElement {
     if (n === 0) return this._t("accExact");
     // v = (forecast - real) / real: negative means the forecast was below the real value
     return this._t(n < 0 ? "accBelow" : "accAbove", { v: Math.abs(n) });
+  }
+
+  _chartOpen() {
+    return this._config.compact !== true && this._config.show_chart !== false && this._sections().chart;
+  }
+
+  // The actual SOC is only drawn in the chart, so it is only read while the chart is open
+  _refreshHistory() {
+    const socId = this._a("soc_entity");
+    if (!socId || !(Number(this._config.history_hours) > 0) || !this._chartOpen()) return;
+    if (Date.now() - this._histAt < 300000) return;
+    this._histAt = Date.now();
+    this._loadHistory(socId);
   }
 
   async _loadHistory(socId) {
@@ -418,10 +348,6 @@ class XBatteryPilotCard extends HTMLElement {
     return st.state;
   }
 
-  _v(k) {
-    return this._st(this._e(k));
-  }
-
   _n(v, d = 1) {
     if (v === null || v === undefined || v === "" || isNaN(Number(v))) return "–";
     const forced = this._config?.language;
@@ -431,12 +357,6 @@ class XBatteryPilotCard extends HTMLElement {
       return forced === "pt" ? txt.replace(".", ",") : txt;
     }
     return Number(v).toLocaleString(this._locale(), { minimumFractionDigits: d, maximumFractionDigits: d });
-  }
-
-  _signed(v) {
-    if (v === null || v === undefined || isNaN(Number(v))) return null;
-    const n = Math.round(Number(v));
-    return `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n)} %`;
   }
 
   _esc(s) {
@@ -490,6 +410,11 @@ class XBatteryPilotCard extends HTMLElement {
     return d;
   }
 
+  // Mean power (W) of a row; the half hour under way is shorter and carries its length (h)
+  _w(r, k) {
+    return r[k] / (r.h || 0.5);
+  }
+
   _chart(rows, a, target, hold) {
     const n = rows.length;
     const hist = Array.isArray(this._hist) ? this._hist : [];
@@ -499,10 +424,9 @@ class XBatteryPilotCard extends HTMLElement {
     const bw = cw / (n + hs);
     const X0 = PL + hs * bw;
     const base = PT + ch;
-    const toW = (wh) => wh * 2;
 
     let maxP = 500;
-    rows.forEach((r) => (maxP = Math.max(maxP, toW(r.pv), toW(r.load), toW(r.grid))));
+    rows.forEach((r) => (maxP = Math.max(maxP, this._w(r, "pv"), this._w(r, "load"), this._w(r, "grid"))));
     maxP = Math.ceil(maxP / 500) * 500;
 
     const x = (i) => X0 + i * bw + bw / 2;
@@ -546,8 +470,8 @@ class XBatteryPilotCard extends HTMLElement {
       svg += `<text x="${PL - 6}" y="${y + 3}" class="axis" text-anchor="end">${this._n((maxP * f) / 1000, 1)}</text>`;
       svg += `<text x="${W - PR + 6}" y="${y + 3}" class="axis">${Math.round(100 * f)}%</text>`;
     });
-    svg += `<text x="${PL - 6}" y="${PT - 5}" class="axis" text-anchor="end">kW</text>`;
-    svg += `<text x="${W - PR + 6}" y="${PT - 5}" class="axis">SOC</text>`;
+    svg += `<text x="${PL - 6}" y="${PT - 9}" class="axis" text-anchor="end">kW</text>`;
+    svg += `<text x="${W - PR + 6}" y="${PT - 9}" class="axis">SOC</text>`;
 
     const minSoc = Number(a.min_soc);
     if (!isNaN(minSoc) && minSoc > 0) {
@@ -567,23 +491,23 @@ class XBatteryPilotCard extends HTMLElement {
 
     const ma = (k) =>
       rows.map((_, i) => {
-        const v = [rows[i - 1], rows[i], rows[i + 1]].filter(Boolean).map((r) => r[k]);
+        const v = [rows[i - 1], rows[i], rows[i + 1]].filter(Boolean).map((r) => this._w(r, k));
         return v.reduce((s, z) => s + z, 0) / v.length;
       });
     const pvS = ma("pv");
     const loadS = ma("load");
-    const pvLine = this._smooth(rows.map((r, i) => [x(i), yP(toW(r.pv > 0 ? pvS[i] : 0))]));
+    const pvLine = this._smooth(rows.map((r, i) => [x(i), yP(r.pv > 0 ? pvS[i] : 0)]));
     svg += `<path d="${pvLine} L ${x(n - 1)} ${base} L ${x(0)} ${base} Z" fill="url(#bp-pv-grad)" stroke="none"/>`;
     svg += `<path d="${pvLine}" fill="none" stroke="var(--bp-pv)" stroke-width="1.6" stroke-linejoin="round"/>`;
 
     rows.forEach((r, i) => {
       if (r.grid > 0) {
-        const h = base - yP(toW(r.grid));
+        const h = base - yP(this._w(r, "grid"));
         svg += `<rect x="${X0 + i * bw + bw * 0.2}" y="${base - h}" width="${bw * 0.6}" height="${h}" rx="1.5" fill="var(--bp-grid)" opacity="0.85"/>`;
       }
     });
 
-    const loadPath = this._smooth(rows.map((r, i) => [x(i), yP(toW(loadS[i]))]));
+    const loadPath = this._smooth(rows.map((r, i) => [x(i), yP(loadS[i])]));
     svg += `<path d="${loadPath}" fill="none" stroke="var(--bp-load)" stroke-width="1.8" stroke-linejoin="round"/>`;
 
     const socPath = this._smooth(rows.map((r, i) => [x(i), yS(r.soc)]));
@@ -624,29 +548,17 @@ class XBatteryPilotCard extends HTMLElement {
     return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${svg}</svg>`;
   }
 
-  _decisionText(target, hold, fallback) {
-    if (!this._config.language || this._config.language === "auto") return fallback;
+  _decisionText(target, hold) {
     if (!target) return this._t("dNone");
     return this._t(hold ? "dHold" : "dCharge", { v: Math.round(target) });
   }
 
-  // Reason texts come from the integration in the Home Assistant language;
-  // when the card language is forced, known reasons are translated here.
-  _reasonText(reason) {
-    const txt = String(reason).replace(/\s*—\s*/g, ", ");
-    const lang = this._config.language;
-    if (!lang || lang === "auto") return txt;
-    const low = txt.toLowerCase();
-    const num = (txt.match(/[\d]+(?:[.,]\d+)?/) || [""])[0].replace(/[.,]/, lang === "pt" ? "," : ".");
-    let k = null;
-    if (/reserva de segurança|safety reserve/.test(low)) k = "rHold";
-    else if (/carga de segurança|safety charge/.test(low)) k = "rMargin";
-    else if (/calibrar|calibrate/.test(low)) k = "rFull";
-    else if (/^evita|^avoids/.test(low)) k = "rAvoid";
-    else if (/cobrem|chegam para a casa|cover the load|enough for the house/.test(low)) k = "rCovered";
-    else if (/solar previsto|sol previsto|forecast solar|solar forecast/.test(low)) k = "rSolar";
-    else if (/vazio|off-peak/.test(low)) k = "rOffpeak";
-    return k ? this._t(k, { v: num }) : txt;
+  // The integration sends a code and a figure, so the card can say it in its own language
+  _reasonText(a) {
+    const code = String(a.reason_code || "");
+    const key = `r${code.charAt(0).toUpperCase()}${code.slice(1)}`;
+    if (!code || !(key in BP_I18N.en)) return String(a.reason || "");
+    return this._t(key, { v: code === "hold" ? Math.round(a.reason_value) : this._n(a.reason_value, 1) });
   }
 
   // The ha-card element is created once and kept, so card-mod styles and the
@@ -684,6 +596,7 @@ class XBatteryPilotCard extends HTMLElement {
       /* storage unavailable */
     }
     this._sig = null;
+    this._refreshHistory();
     this._render();
   }
 
@@ -738,7 +651,7 @@ class XBatteryPilotCard extends HTMLElement {
         out.push({ txt: this._t("whyAllOff"), col: "var(--bp-vazio)" });
       }
     }
-    if (a.reason) out.push({ txt: this._reasonText(a.reason), col: "var(--bp-soc)" });
+    if (a.reason) out.push({ txt: this._reasonText(a), col: "var(--bp-soc)" });
     return out;
   }
 
@@ -866,9 +779,9 @@ class XBatteryPilotCard extends HTMLElement {
     dot.setAttribute("opacity", "1");
     info.innerHTML = `<div class="row">
       <b>${this._time(r.t)}</b>
-      <span><i class="dot" style="background:var(--bp-pv)"></i>${this._n((r.pv * 2) / 1000, 2)} kW</span>
-      <span><i class="dot" style="background:var(--bp-load)"></i>${this._n((r.load * 2) / 1000, 2)} kW</span>
-      <span><i class="dot" style="background:var(--bp-grid)"></i>${this._n((r.grid * 2) / 1000, 2)} kW</span>
+      <span><i class="dot" style="background:var(--bp-pv)"></i>${this._n(this._w(r, "pv") / 1000, 2)} kW</span>
+      <span><i class="dot" style="background:var(--bp-load)"></i>${this._n(this._w(r, "load") / 1000, 2)} kW</span>
+      <span><i class="dot" style="background:var(--bp-grid)"></i>${this._n(this._w(r, "grid") / 1000, 2)} kW</span>
       <span><i class="dot" style="background:var(--bp-soc)"></i>${this._n(r.soc, 0)}%</span>
       </div><div class="row">
       <span><i class="sq" style="background:var(--bp-${g.periods[i]})"></i>${this._t(g.periods[i])} · ${this._n(r.price, 4)} €/kWh</span></div>`;
@@ -1008,7 +921,9 @@ class XBatteryPilotCard extends HTMLElement {
       bsub = `${this._t("window")} ${this._t("range", { a: ws, b: we })}`;
     }
     const pmin = rows.length ? Math.min(...rows.map((r) => r.price)) : 0;
-    const peakKwh = rows.filter((r) => r.price > pmin + 1e-9).reduce((t, r) => t + r.grid, 0) / 1000;
+    // Same 24 h as the cost: from one charge window to the next
+    const from = a.window_start ? new Date(a.window_start).getTime() : 0;
+    const peakKwh = rows.filter((r) => r.price > pmin + 1e-9 && new Date(r.t).getTime() >= from).reduce((t, r) => t + r.grid, 0) / 1000;
     const cost = this._a("cost");
     const costTxt =
       cost === null || cost === undefined
@@ -1021,7 +936,7 @@ class XBatteryPilotCard extends HTMLElement {
     const banner = `<div class="banner ${hold ? "hold" : charging ? "charge" : "idle"}">
         <div class="bl">
           <span class="kicker">${this._esc(this._config.title)} · ${this._t("tonight")} ${ver}${lock}</span>
-          <span class="dec">${this._esc(this._decisionText(target, hold, plan.state))}</span>
+          <span class="dec">${this._esc(this._decisionText(target, hold))}</span>
           ${bsub ? `<span class="bsub">${this._esc(bsub)}</span>` : ""}
           <div class="chips">${savings > 0.005 ? `<span class="chip">${this._t("saves", { v: this._n(savings, 2) })}</span>` : ""}${costTxt ? `<span class="cost">${this._esc(costTxt)}</span>` : ""}</div>
         </div>
@@ -1050,7 +965,7 @@ class XBatteryPilotCard extends HTMLElement {
         : "";
       body += `<div class="sec">${head("next", this._t("secNext"))}${list}</div>`;
     }
-    const chartOpen = !compact && this._config.show_chart !== false && rows.length && sec.chart;
+    const chartOpen = rows.length && this._chartOpen();
     if (!compact && this._config.show_chart !== false && rows.length) {
       body += `<div class="sec">${head("chart", this._t("secChart"))}${chartOpen ? `${this._chart(rows, a, target, hold)}<div class="info"></div>` : ""}</div>`;
     }

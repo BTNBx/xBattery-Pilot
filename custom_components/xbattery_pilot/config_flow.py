@@ -31,6 +31,7 @@ from .const import (
     CONF_FULL_CHARGE_DAY,
     CONF_SAFETY_MARGIN,
     CONF_SOC_SENSOR,
+    DEFAULT_PV_ENERGY_SENSOR,
     DEFAULTS,
     DOMAIN,
     FORECAST_DOMAINS,
@@ -65,7 +66,9 @@ def _schema(hass: HomeAssistant, d: dict[str, Any]) -> vol.Schema:
         {
             vol.Required(CONF_SOC_SENSOR, default=d[CONF_SOC_SENSOR]): sensor_sel,
             vol.Required(CONF_LOAD_SENSOR, default=d[CONF_LOAD_SENSOR]): sensor_sel,
-            vol.Required(CONF_PV_ENERGY_SENSOR, default=d[CONF_PV_ENERGY_SENSOR]): sensor_sel,
+            vol.Optional(
+                CONF_PV_ENERGY_SENSOR, description={"suggested_value": d.get(CONF_PV_ENERGY_SENSOR)}
+            ): sensor_sel,
             vol.Required(CONF_FORECAST_ENTRY, default=forecast_default): selector.SelectSelector(
                 selector.SelectSelectorConfig(options=options)
             ),
@@ -102,7 +105,10 @@ class XBatteryPilotConfigFlow(ConfigFlow, domain=DOMAIN):
             await self.async_set_unique_id(DOMAIN)
             self._abort_if_unique_id_configured()
             return self.async_create_entry(title="xBattery Pilot", data=user_input)
-        return self.async_show_form(step_id="user", data_schema=_schema(self.hass, DEFAULTS))
+        suggested = dict(DEFAULTS)
+        if self.hass.states.get(DEFAULT_PV_ENERGY_SENSOR):
+            suggested[CONF_PV_ENERGY_SENSOR] = DEFAULT_PV_ENERGY_SENSOR
+        return self.async_show_form(step_id="user", data_schema=_schema(self.hass, suggested))
 
     @staticmethod
     @callback
@@ -113,6 +119,7 @@ class XBatteryPilotConfigFlow(ConfigFlow, domain=DOMAIN):
 class XBatteryPilotOptionsFlow(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
-            return self.async_create_entry(data=user_input)
+            # An emptied optional field is not sent: store it as empty
+            return self.async_create_entry(data={CONF_PV_ENERGY_SENSOR: None, **user_input})
         current = {**DEFAULTS, **self.config_entry.data, **self.config_entry.options}
         return self.async_show_form(step_id="init", data_schema=_schema(self.hass, current))
